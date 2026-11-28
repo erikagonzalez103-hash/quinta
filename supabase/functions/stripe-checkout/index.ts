@@ -141,12 +141,16 @@ const SALE_CODE  = "SHOPSMALL15";
 const BBB_DAY = "2026-12-15";
 const BBB_SEATS = 20;
 const BBB_CLOSE = Date.parse("2026-12-15T06:00:00Z");   // sales stop at midnight before the day, Dallas
-const BBB_ITEMS: Record<string, { cents: number; label: string; classes: string[]; bundle: string | null }> = {
-  "bookkeeping-1-bbb":  { cents:  9900, classes: ["bookkeeping-1"], bundle: null,
+/* `product` on the single classes is a real Stripe catalogue product, so a
+   promotion code can be limited to singles. HERDALLAS15 is: its coupon's
+   "applies to" lists these three, and the bundles (already 15% off) stay
+   on inline products the code can't touch. */
+const BBB_ITEMS: Record<string, { cents: number; label: string; classes: string[]; bundle: string | null; product?: string }> = {
+  "bookkeeping-1-bbb":  { cents:  9900, classes: ["bookkeeping-1"], bundle: null, product: "prod_ViHmslNAEvIrRF",
     label: "Bookkeeping 1 — Books Before Bubbly, Tue Dec 15, 10:00 AM" },
-  "bookkeeping-2-bbb":  { cents:  9900, classes: ["bookkeeping-2"], bundle: null,
+  "bookkeeping-2-bbb":  { cents:  9900, classes: ["bookkeeping-2"], bundle: null, product: "prod_ViHmjycLYUrVH4",
     label: "Bookkeeping 2 — Books Before Bubbly, Tue Dec 15, 11:30 AM" },
-  "year-end-tax-bbb":   { cents:  9900, classes: ["year-end-tax"], bundle: null,
+  "year-end-tax-bbb":   { cents:  9900, classes: ["year-end-tax"], bundle: null, product: "prod_ViHmMgLmVu0gHL",
     label: "Year-End Tax Readiness — Books Before Bubbly, Tue Dec 15, 1:30 PM" },
   "keep-the-books-bbb": { cents: 16800, classes: ["bookkeeping-1", "bookkeeping-2"], bundle: "keep-the-books-bbb",
     label: "Keep the Books: Bookkeeping 1 + 2 — Books Before Bubbly, Tue Dec 15" },
@@ -337,7 +341,7 @@ serve(async (req) => {
       if (v) form.set(`metadata[${k}]`, v);
     }
 
-    type Line = { slug: string; cents: number; label: string };
+    type Line = { slug: string; cents: number; label: string; product?: string };
     let lines: Line[] = [];
     let appliedCode: string | null = null;
 
@@ -380,7 +384,7 @@ serve(async (req) => {
       }
       if (full.length) return json({ error: "full", classes: full }, 409);
 
-      lines = [{ slug: key, cents: it.cents, label: it.label }];
+      lines = [{ slug: key, cents: it.cents, label: it.label, product: it.product }];
       form.set("metadata[offer]", "bbb");
       form.set("metadata[item]", key);
       form.set("metadata[slugs]", it.classes.join(","));
@@ -401,7 +405,9 @@ serve(async (req) => {
       form.set("success_url", `${SITE}/books-before-bubbly/?booked=1&s={CHECKOUT_SESSION_ID}`);
       form.set("custom_text[submit][message]",
         "**Tuesday, December 15** at kiln Preston Hollow in Dallas, or live online. Your confirmation comes by email the moment you pay.");
-      form.set("allow_promotion_codes", "false");
+      /* The "Add promotion code" box, for HERDALLAS15. Stripe accepts any
+         active code here, which Erika is fine with (HERHOUSE would work too). */
+      form.set("allow_promotion_codes", "true");
       // An open cart isn't holding a seat, so don't leave it payable for a day.
       form.set("expires_at", String(Math.floor(Date.now() / 1000) + 31 * 60));
     } else if (isSale) {
@@ -609,8 +615,12 @@ serve(async (req) => {
       form.set(`line_items[${i}][quantity]`, "1");
       form.set(`line_items[${i}][price_data][currency]`, "usd");
       form.set(`line_items[${i}][price_data][unit_amount]`, String(l.cents));
-      form.set(`line_items[${i}][price_data][product_data][name]`, l.label);
-      form.set(`line_items[${i}][price_data][product_data][metadata][slug]`, l.slug);
+      if (l.product) {
+        form.set(`line_items[${i}][price_data][product]`, l.product);
+      } else {
+        form.set(`line_items[${i}][price_data][product_data][name]`, l.label);
+        form.set(`line_items[${i}][price_data][product_data][metadata][slug]`, l.slug);
+      }
     });
 
     const r = await stripe("checkout/sessions", form);
