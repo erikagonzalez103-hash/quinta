@@ -101,17 +101,26 @@
   @media (max-width: 560px) { .hero-banner { height: clamp(320px, 46vh, 400px); } }
   /* The phone menu is two rows tall, so the arrow's jump stops lower. */
   @media (max-width: 720px) { .hero-details { scroll-margin-top: 112px; } }
-  /* "Keep scrolling" arrow at the foot of the banner; jumps to the offer. */
+  /* "Keep scrolling" arrow (29 Nov, Erika). It starts at the foot of the
+     banner; once she scrolls, it follows her at the bottom-centre of the
+     screen (.follow), fades out while a button or link passes under it so it
+     never blocks a tap, and goes at the end of the page. It replaced the
+     small corner arrow. */
   .banner-arrow { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%);
     width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    background: rgba(47,63,53,0.88); color: var(--cream); text-decoration: none;
-    box-shadow: 0 6px 18px rgba(32,35,31,0.25); }
+    background: rgba(47,63,53,0.9); color: var(--cream); text-decoration: none; cursor: pointer;
+    border: 1.5px solid rgba(250,248,241,0.6);   /* so it still shows over the forest-green bands */
+    box-shadow: 0 6px 18px rgba(32,35,31,0.25); transition: opacity 0.2s ease; }
   .banner-arrow svg { width: 20px; height: 20px; }
   .banner-arrow:hover { background: var(--moss); }
+  .banner-arrow.follow { position: fixed; z-index: 40; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .banner-arrow.hide { opacity: 0; pointer-events: none; }
   @media (prefers-reduced-motion: no-preference) {
     .banner-arrow { animation: arrowBounce 1.8s ease-in-out infinite; }
+    .banner-arrow.follow { animation: arrowIn 0.3s ease-out, arrowBounce 1.8s ease-in-out 0.3s infinite; }
   }
   @keyframes arrowBounce { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 6px); } }
+  @keyframes arrowIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
   /* hero details strip under banner */
   .hero-details { text-align: center; padding-block: clamp(1.6rem, 4vw, 2.2rem) clamp(1.3rem, 3vw, 1.7rem); }
@@ -134,20 +143,6 @@
   /* Instructors and FAQs are both cream; a hairline keeps them apart. */
   #faqs { border-top: 1px solid var(--border); }
 
-  /* persistent scroll cue */
-  /* Bottom-right, not centred: centred, it sat on top of the "Save your seat"
-     button on phones and over headings on tablets. */
-  .scroll-cue { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px));
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40;
-    width: 42px; height: 42px; border-radius: 50%; background: rgba(47,63,53,0.92); color: var(--cream);
-    display: flex; align-items: center; justify-content: center; cursor: pointer; border: none;
-    box-shadow: 0 6px 18px rgba(32,35,31,0.28); transition: opacity 0.3s ease; }
-  .scroll-cue svg { width: 18px; height: 18px; }
-  .scroll-cue.hide { opacity: 0; pointer-events: none; }
-  @media (prefers-reduced-motion: no-preference) {
-    .scroll-cue:not(.hide) { animation: cueBounce 1.8s ease-in-out infinite; }
-  }
-  @keyframes cueBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
 
   .eyebrow { font-family: "Cinzel", Georgia, serif; text-transform: uppercase;
     letter-spacing: 0.3em; font-size: 0.72rem; font-weight: 600; color: var(--sage-deep); }
@@ -523,28 +518,42 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
   <p class="disclaim">Classes are general education and not individual tax, legal, or financial advice. For your own situation, consult your tax professional. Special bundle pricing is available only for Books Before Bubbly.</p>
 </footer>
 
-<button class="scroll-cue" aria-label="Scroll down for more">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
-</button>
 <script>
   (function(){
-    var cue = document.querySelector('.scroll-cue');
-    if(!cue) return;
-    /* One arrow at a time (29 Nov, Erika): while the banner's arrow is on
-       screen, the corner one stays hidden; once she scrolls past the banner,
-       the corner arrow takes over and follows her down the page. */
-    var bannerArrow = document.querySelector('.banner-arrow');
-    function update(){
-      var reached = (window.innerHeight + window.scrollY) > (document.documentElement.scrollHeight - 220);
-      var r = bannerArrow ? bannerArrow.getBoundingClientRect() : null;
-      var bannerShowing = !!r && r.bottom > 0 && r.top < window.innerHeight;
-      cue.classList.toggle('hide', reached || bannerShowing);
+    var arrow = document.querySelector('.banner-arrow');
+    if(!arrow) return;
+    function underArrow(){
+      /* Is a button or link under the arrow? Check its centre and edges. */
+      var r = arrow.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var pts = [[cx, cy], [r.left - 6, cy], [r.right + 6, cy], [cx, r.top - 6], [cx, r.bottom + 6]];
+      for (var i = 0; i < pts.length; i++) {
+        var els = document.elementsFromPoint ? document.elementsFromPoint(pts[i][0], pts[i][1]) : [];
+        for (var j = 0; j < els.length; j++) {
+          var el = els[j];
+          if (el === arrow || arrow.contains(el)) continue;
+          if (el.closest && el.closest('a, button, summary, .btn')) return true;
+        }
+      }
+      return false;
     }
-    cue.addEventListener('click', function(){
+    var ticking = false;
+    function update(){
+      ticking = false;
+      var follow = window.scrollY > 40;
+      arrow.classList.toggle('follow', follow);
+      var reached = (window.innerHeight + window.scrollY) > (document.documentElement.scrollHeight - 220);
+      arrow.classList.toggle('hide', follow && (reached || underArrow()));
+    }
+    function soon(){ if (!ticking) { ticking = true; window.requestAnimationFrame(update); } }
+    /* At the top it jumps to the classes (its href); once it's following,
+       each tap moves her down about a screen. */
+    arrow.addEventListener('click', function(ev){
+      if (!arrow.classList.contains('follow')) return;
+      ev.preventDefault();
       window.scrollBy({ top: Math.round(window.innerHeight * 0.85), behavior: 'smooth' });
     });
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
+    window.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
     update();
   })();
 </script>
