@@ -106,7 +106,15 @@ export function activeSale(reportAt, sales = SALES) {
 export function upcomingEvents(runDay, events = EVENTS) {
   return events.filter((e) => e.day >= runDay);
 }
-/* Seats per class for one event. rows = enrollments booked/taken on its day. */
+/* Seats per class for one event. rows = enrollments booked/taken on its day
+   (class_slug, attending, student_name, source, bundle_key).
+   Under each class (Erika, 29 Nov): how many came as a single class vs a
+   bundle, and who's coming - bundle buyers marked with their bundle. */
+const BUNDLE_NAMES = [["keep-the-books", "Keep the Books"], ["books-to-taxes", "Books to Taxes"]];
+function bundleName(key) {
+  const hit = BUNDLE_NAMES.find(([k]) => String(key || "").startsWith(k));
+  return hit ? hit[1] : "bundle";
+}
 export function eventCard(ev, rows) {
   if (rows === null) {
     return card(ev.name, `<p style="margin:0;line-height:1.65;color:#8A2B2B;font-weight:600;">The ledger could not be read — this is NOT "no one booked".</p>`);
@@ -117,7 +125,21 @@ export function eventCard(ev, rows) {
     const left = ev.seats - mine.length;
     const right = `<strong>${mine.length}</strong> of ${ev.seats}${online ? ` · ${online} online` : ""}`
       + (left <= 2 ? ` <span style="color:#B4503C;">${left <= 0 ? "full" : `${left} left`}</span>` : "");
-    return row(esc(c.name), right);
+    let detail = "";
+    if (mine.length) {
+      const bundled = mine.filter((r) => r.source === "bundle").length;
+      const split = `${mine.length - bundled} single · ${bundled} bundle`;
+      const names = mine
+        .map((r) => esc(String(r.student_name || "").trim() || "(no name)")
+          + (r.source === "bundle" ? ` <span style="color:#A9AC9F;">(${esc(bundleName(r.bundle_key))})</span>` : ""))
+        .sort((a, b) => a.localeCompare(b))
+        .join(" · ");
+      detail = `<div style="margin-top:4px;font-size:12.5px;line-height:1.55;color:#8A8E83;">${split}<br>${names}</div>`;
+    }
+    return `
+  <div style="padding:8px 0;border-bottom:1px solid #F0EDE4;font-size:14px;">
+    <div style="display:flex;justify-content:space-between;gap:12px;"><span>${esc(c.name)}</span><span style="color:#5A5E55;white-space:nowrap;">${right}</span></div>${detail}
+  </div>`;
   }).join("");
   return card(ev.name, lines);
 }
@@ -493,7 +515,7 @@ export async function run({ fetch, env, log = console.log, now = new Date() }) {
   // Upcoming one-day events: who is booked on the day (booked or taken).
   const events = [];
   for (const ev of upcomingEvents(runDay)) {
-    const rows = await get(`enrollments?select=class_slug,attending&session_on=eq.${ev.day}&status=in.(booked,taken)`);
+    const rows = await get(`enrollments?select=class_slug,attending,student_name,source,bundle_key&session_on=eq.${ev.day}&status=in.(booked,taken)`);
     events.push({ ev, rows: refused.has("enrollments") ? null : rows });   // unreadable ledger is not "no one booked"
   }
 

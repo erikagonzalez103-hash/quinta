@@ -187,6 +187,17 @@ console.log('\n10. Only what is on now or next (sales and events)');
   check('unreadable ledger is not "no one booked"', eventCard(E[0], null).includes('NOT'));
   const full = eventCard(E[0], Array.from({ length: 20 }, () => ({ class_slug: 'a' })));
   check('a full class says so', full.includes('full'));
+  // Under each class: single vs bundle, and who's coming.
+  const who = eventCard(E[0], [
+    { class_slug: 'a', student_name: 'Zoe Single', source: 'single' },
+    { class_slug: 'a', student_name: 'Amy Bundle', source: 'bundle', bundle_key: 'books-to-taxes-bbb' },
+    { class_slug: 'a', student_name: '<b>x</b>', source: 'single' },
+  ]);
+  check('shows the single/bundle split', who.includes('2 single · 1 bundle'));
+  check('lists names, bundle buyers marked', who.includes('Amy Bundle') && who.includes('(Books to Taxes)') && who.includes('Zoe Single'));
+  check('names are listed A to Z', who.indexOf('Amy Bundle') < who.indexOf('Zoe Single'));
+  check('names are escaped', !who.includes('<b>x</b>') && who.includes('&lt;b&gt;x&lt;/b&gt;'));
+  check('an empty class has no name line', !(eventCard(E[0], [{ class_slug: 'a', student_name: 'X', source: 'single' }]).split('>B<')[1] || 'single').includes('single'));
 }
 
 console.log('\n12. Upcoming classes: instructor, headcount, the 48-hour cancel-by');
