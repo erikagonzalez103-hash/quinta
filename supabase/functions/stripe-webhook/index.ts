@@ -176,7 +176,7 @@ async function bankEmail(kind: "pending" | "failed", s: any) {
   const { offer, lines } = orderLines(s);
   const what = lines.map((l) => nameOf(l.slug) + (l.gift ? " (the gift)" : "")).join(", ");
   const again = offer === "oct21" ? "https://quintaand.co/oct21.html" : offer === "gift" ? "https://quintaand.co/gift.html"
-    : offer === "shopsmall" ? "https://quintaand.co/shopsmall/" : "https://quintaand.co/choose.html";
+    : offer === "shopsmall" ? "https://quintaand.co/cyber/" : "https://quintaand.co/choose.html";
   const wrapMail = (inner: string) => `<div style="font-family:Georgia,serif;color:#2B3A33;line-height:1.6;max-width:520px">${inner}` +
     `<p style="margin:24px 0 0;color:#8A8E83;font-size:13px">Quinta &amp; Co. · Dallas, Texas</p></div>`;
   const msg = kind === "pending"
@@ -477,7 +477,7 @@ serve(async (req) => {
           : offer === "shopsmall" ? String(s?.metadata?.sale || "Black Friday sale") : offer === "bbb" ? "Books Before Bubbly"
           : "Choose your own classes",
         sourceUrl: offer === "oct21" ? "https://quintaand.co/oct21.html"
-          : offer === "shopsmall" ? "https://quintaand.co/shopsmall/"
+          : offer === "shopsmall" ? "https://quintaand.co/cyber/"
           : offer === "bbb" ? "https://quintaand.co/books-before-bubbly/" : "https://quintaand.co/bundle/",
         email, name,
         fbp: String(s?.metadata?.fbp || "") || undefined,

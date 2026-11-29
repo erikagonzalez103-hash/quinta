@@ -124,7 +124,7 @@ const PRICES: Record<string, { cents: number; name: string }> = {
      past the window cannot be discounted after Saturday.
    `preview` lets the local preview make a session outside the window. Anyone
    can send it, and all it buys them is the sale price a few hours early. */
-/* One sale at a time on /shopsmall. The one whose window is open is used;
+/* One sale at a time on /cyber/ (Black Friday ran at /shopsmall/, which now forwards there). The one whose window is open is used;
    outside every window the page gets "not_yet" or "closed".
    - Black Friday used promotion code SHOPSMALL15 (looked up by name).
    - Cyber Week uses COUPON fB39YuSm, named CYBERWEEK15, attached directly
@@ -328,7 +328,7 @@ serve(async (req) => {
     /* Back to the page she came from, with her choices lost but her place
        kept - not to the top of the landing page, three scrolls away from
        where she was. */
-    form.set("cancel_url", isSale ? `${SITE}/shopsmall/`
+    form.set("cancel_url", isSale ? `${SITE}/cyber/`
       : isBbb ? `${SITE}/books-before-bubbly/`
       : `${SITE}/${isOct21 ? "oct21" : isGift ? "gift" : "choose"}.html`);
 

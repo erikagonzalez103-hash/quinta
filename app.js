@@ -353,11 +353,11 @@
      Fri 27 Nov 12 a.m. to Sun 29 Nov 12 a.m., Dallas time, this:
      - puts a sale bar above the header on every page that loads app.js
      - points every full-price Cal.com Book link for a sale class at
-       /shopsmall/?c=<slug>, so nobody pays full price on Cal.com by mistake
+       /cyber/?c=<slug> (was /shopsmall/ for Black Friday), so nobody pays full price on Cal.com by mistake
      - on an undated sale class page, adds the sale button ahead of the
        waitlist (which becomes the second choice)
      It switches itself off, and does nothing outside the window. Keep the
-     class list in step with SELLABLE in shopsmall/index.html and PRICES in
+     class list in step with SELLABLE in cyber/index.html and PRICES in
      the stripe-checkout function. ?sale=1 on localhost previews it.
      CYBER WEEK (Erika, 29 Nov): the same sale again, Mon 30 Nov 12 a.m. to
      Mon 7 Dec 12 a.m. Dallas time, with CYBERWEEK15 applied on Stripe.
@@ -395,7 +395,7 @@
       bar.setAttribute("style", "background:#4F6B5C;color:#FAFAF6;text-align:center;font-size:14.5px;" +
         "line-height:1.45;padding:10px 16px");
       bar.innerHTML = SALE.bar +
-        '<a href="/shopsmall/" style="color:#FAFAF6;font-weight:600;text-decoration:underline;white-space:nowrap">Shop the sale &rarr;</a>';
+        '<a href="/cyber/" style="color:#FAFAF6;font-weight:600;text-decoration:underline;white-space:nowrap">Shop the sale &rarr;</a>';
       document.body.insertBefore(bar, document.body.firstChild);
 
       /* GA4's standard promotion events (Reports > Monetization > Promotions):
@@ -423,7 +423,7 @@
            Cal.com booking that never happens. */
         var fresh = a.cloneNode(true);
         a.parentNode.replaceChild(fresh, a);
-        fresh.setAttribute("href", "/shopsmall/?c=" + encodeURIComponent(m[1]));
+        fresh.setAttribute("href", "/cyber/?c=" + encodeURIComponent(m[1]));
         fresh.textContent = "Buy at 15% off";
         var slot = whereIs(fresh), slug = m[1];
         fresh.addEventListener("click", function () { promo("select_promotion", slot, slug); });
@@ -435,14 +435,14 @@
       var slug = document.body.getAttribute("data-class");
       var detail = document.getElementById("class-detail");
       var c = slug && SALE.slugs.indexOf(slug) !== -1 ? bySlug[slug] : null;
-      if (c && detail && !detail.querySelector('a[href^="/shopsmall/"]')) {
+      if (c && detail && !detail.querySelector('a[href^="/cyber/"]')) {
         var first = detail.querySelector(".book");
         if (first) {
           var book = document.createElement("div");
           book.className = "book";
           var b = document.createElement("a");
           b.className = "btn btn-solid";
-          b.href = "/shopsmall/?c=" + encodeURIComponent(slug);
+          b.href = "/cyber/?c=" + encodeURIComponent(slug);
           b.textContent = "Buy at 15% off";
           b.addEventListener("click", function () { promo("select_promotion", "class_page", slug); });
           book.appendChild(b);
