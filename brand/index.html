@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brand Guidelines | Quinta &amp; Co.</title>
+<meta name="description" content="Quinta &amp; Co. brand guidelines, Edition 02: voice, logo system, colour palette, typography and imagery, with logo files and the full PDF.">
+<!-- For partners and tools that need our brand (HeyGen's brand kit asks for a
+     URL; Erika, 29 Nov 2026). Not for search: noindex, but tools can read it.
+     Summarises "Quinta & Co. — Brand Guidelines (Ed. 02).pdf"; the PDF is
+     the full version. Set in the Ed. 02 fonts (Cinzel, Bodoni Moda, Jost) and
+     palette on purpose, so a tool reading this page's CSS picks up the right
+     ones - the rest of the site is still on the Ed. 01 Cinzel + Fraunces.
+     When the guidelines change, update this page and replace the PDF (new
+     file name, e.g. -ed03.pdf). The Ed. 01 PDF stays private (.gitignore). -->
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#FAFAF6">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico">
+<link rel="canonical" href="https://quintaand.co/brand/">
+<meta property="og:title" content="Quinta &amp; Co. Brand Guidelines">
+<meta property="og:description" content="Voice, logo, colour, typography and imagery. Edition 02.">
+<meta property="og:url" content="https://quintaand.co/brand/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Cinzel:wght@400;500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Ed. 02 palette */
+    --cream: #FAFAF6; --sage: #6E8B7A; --sage-deep: #4F6B5C; --moss: #3D544A;
+    --surface: #FFFFFF; --cream-warm: #F5F2EA; --sage-whisper: #EEF2EC; --sage-soft: #DFE7E0; --border: #E8E3D7;
+    --heading: #20231F; --body: #2F332E; --body-soft: #5A5E55; --muted: #8A8E83;
+    --display: "Cinzel", Georgia, serif;
+    --feeling: "Bodoni Moda", Didot, Georgia, serif;
+    --text: "Jost", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--body); font-family: var(--text);
+    font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+  header.top { border-bottom: 1px solid var(--border); padding: 18px 0; }
+  header.top img { height: 19px; width: auto; display: block; }
+  .eyebrow { font-family: var(--display); text-transform: uppercase; letter-spacing: .28em; font-size: .72rem;
+    font-weight: 600; color: var(--sage-deep); margin: 0; }
+  h1, h2 { font-family: var(--display); font-weight: 500; color: var(--heading); margin: .4rem 0 0; letter-spacing: .02em; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); }
+  h2 { font-size: clamp(1.4rem, 4vw, 1.9rem); }
+  .beat { font-family: var(--feeling); font-style: italic; color: var(--moss); font-size: clamp(1.15rem, 3vw, 1.4rem); margin: .8rem 0 0; }
+  .lead { color: var(--body-soft); max-width: 40rem; margin: .9rem 0 0; }
+  section { padding: 44px 0; border-bottom: 1px solid var(--border); }
+  .hero { padding: 56px 0 44px; }
+  .btn { display: inline-block; margin-top: 1.4rem; font-family: var(--display); text-transform: uppercase;
+    letter-spacing: .14em; font-size: .78rem; font-weight: 600; text-decoration: none; color: var(--cream);
+    background: var(--sage-deep); padding: .85rem 1.6rem; border-radius: 999px; }
+  .btn:hover { background: var(--moss); }
+  .facts { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem 1.2rem; margin: 1.2rem 0 0; }
+  .facts dt { font-family: var(--display); text-transform: uppercase; letter-spacing: .14em; font-size: .7rem;
+    font-weight: 600; color: var(--sage-deep); padding-top: .2rem; }
+  .facts dd { margin: 0; }
+  @media (max-width: 560px) { .facts { grid-template-columns: 1fr; } .facts dd { margin-bottom: .6rem; } }
+  ol.voice { padding-left: 1.3rem; margin: 1rem 0 0; }
+  ol.voice li { margin-bottom: .5rem; }
+  ol.voice strong { color: var(--heading); font-weight: 500; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 1rem 0 0; }
+  .sw { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .sw .chip { height: 64px; }
+  .sw p { margin: 0; padding: 8px 10px; font-size: .88rem; line-height: 1.35; }
+  .sw code { color: var(--body-soft); font-size: .84rem; }
+  .group { font-family: var(--display); text-transform: uppercase; letter-spacing: .16em; font-size: .7rem;
+    font-weight: 600; color: var(--muted); margin: 1.6rem 0 0; }
+  .type { display: grid; gap: 14px; margin: 1rem 0 0; }
+  .type > div { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; }
+  .type .sample { color: var(--heading); font-size: 1.6rem; line-height: 1.2; }
+  .type .use { font-size: .85rem; color: var(--body-soft); margin: .4rem 0 0; }
+  .logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 1rem 0 0; }
+  .logo { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .logo .art { height: 110px; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .logo .art img { max-width: 100%; max-height: 64px; }
+  .logo .art.dark { background: var(--moss); }
+  .logo p { margin: 0; padding: 8px 12px; font-size: .88rem; display: flex; justify-content: space-between; gap: 8px; }
+  .logo a { color: var(--sage-deep); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 1rem 0 0; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
+  .two h3 { font-family: var(--display); font-size: .8rem; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--sage-deep); margin: 0 0 .4rem; font-weight: 600; }
+  .two ul { margin: 0; padding-left: 1.1rem; }
+  .two li { margin-bottom: .35rem; }
+  .note { background: var(--sage-whisper); border-radius: 8px; padding: 12px 16px; margin: 1.2rem 0 0; font-size: .95rem; }
+  footer { padding: 32px 0 48px; text-align: center; color: var(--muted); font-size: .85rem; }
+  footer img { width: 22px; height: auto; margin: 0 auto 8px; display: block; }
+  a { color: var(--sage-deep); }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a href="../index.html"><img src="logo-inline-sage.svg" alt="Quinta &amp; Co." width="229" height="19"></a></div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Brand guidelines · Edition 02 · 2026</p>
+    <h1>Quinta &amp; Co.</h1>
+    <p class="beat">Practical AI, taught the way a friend would teach it.</p>
+    <p class="lead">A small reference for the people who help us look and sound like ourselves. This page is the short version; the PDF has everything.</p>
+    <a class="btn" href="quinta-brand-guidelines-ed02.pdf" download>Download the full guidelines (PDF)</a>
+  </section>
+
+  <section>
+    <p class="eyebrow">01 · The brand at a glance</p>
+    <h2>The short version</h2>
+    <dl class="facts">
+      <dt>Name</dt><dd>Quinta &amp; Co.</dd>
+      <dt>Founder</dt><dd>Erika Gonzalez Harrison</dd>
+      <dt>What we are</dt><dd>Business education and consulting, currently focused on practical AI for women business owners.</dd>
+      <dt>Tagline</dt><dd>Practical AI, taught the way a friend would teach it.</dd>
+      <dt>Promise</dt><dd>Clients walk out owning their tools, not just using them.</dd>
+      <dt>Two tracks</dt><dd><strong>The Foundations</strong>: business fundamentals. <strong>The Practice</strong>: AI tool-building.</dd>
+    </dl>
+    <p class="beat">Women helping women build their businesses, in motion, never still.</p>
+  </section>
+
+  <section>
+    <p class="eyebrow">02 · Voice &amp; tone</p>
+    <h2>How we sound</h2>
+    <p class="lead">Warm, plain, confident and a little dry. Sophisticated and empowered, never sleepy. A smart friend explaining something over coffee: not a course platform, not a tech bro, not an MBA. We're allowed to take a stand. We're not allowed to oversell.</p>
+    <ol class="voice">
+      <li><strong>Plain over polished.</strong> If a word sounds like it belongs in a pitch deck, replace it.</li>
+      <li><strong>The why is the whole thing.</strong> Never explain a tool without explaining why we chose it. Tradeoffs always named.</li>
+      <li><strong>Meet women where they are.</strong> No assumed knowledge, no condescension.</li>
+      <li><strong>Small is a feature.</strong> "One hour at a time." "A focused hour." Small is the promise, not an apology.</li>
+      <li><strong>Confident, not pushy.</strong> Invite, don't chase. Say the true thing and let it stand.</li>
+      <li><strong>Italics carry feeling.</strong> Short italic phrases are the signature beat, set in Bodoni Moda Italic. Used sparingly.</li>
+    </ol>
+    <p class="note">"Calm" and "peaceful" belong to The Practice, our AI track. Everywhere else, Quinta is active, empowered and in motion.</p>
+  </section>
+
+  <section>
+    <p class="eyebrow">03 · The logo system</p>
+    <h2>The sprout &amp; the wordmark</h2>
+    <p class="lead">The sprout is a hand-drawn line illustration of something newly grown. The wordmark is Cinzel. Use the primary sage lockup on cream or white, and the reverse on moss or dark backgrounds. Minimum sizes: inline 140px wide, stacked 110px wide, sprout 16px. Don't recolour, stretch, rotate or outline it.</p>
+    <div class="logos">
+      <div class="logo"><div class="art"><img src="logo-inline-sage.svg" alt="Inline logo, sage"></div><p>Inline · primary <a href="logo-inline-sage.svg" download>SVG</a></p></div>
+      <div class="logo"><div class="art"><img src="logo-stacked-sage.svg" alt="Stacked logo, sage"></div><p>Stacked · primary <a href="logo-stacked-sage.svg" download>SVG</a></p></div>
+      <div class="logo"><div class="art dark"><img src="logo-inline-light.svg" alt="Inline logo, reverse"></div><p>Inline · reverse <a href="logo-inline-light.svg" download>SVG</a></p></div>
+      <div class="logo"><div class="art dark"><img src="logo-stacked-light.svg" alt="Stacked logo, reverse"></div><p>Stacked · reverse <a href="logo-stacked-light.svg" download>SVG</a></p></div>
+      <div class="logo"><div class="art"><img src="mark-sprout.svg" alt="Sprout mark" style="height:56px"></div><p>Sprout mark <a href="mark-sprout.svg" download>SVG</a></p></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">04 · Colour</p>
+    <h2>The palette, warm and grown</h2>
+    <p class="lead">Intentionally narrow. Warm neutrals do most of the work; sage handles direction and emphasis; moss is reserved for premium moments. No accent colours outside this family.</p>
+    <p class="group">Primary</p>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#FAFAF6"></div><p>Cream<br><code>#FAFAF6</code></p></div>
+      <div class="sw"><div class="chip" style="background:#6E8B7A"></div><p>Sage<br><code>#6E8B7A</code></p></div>
+      <div class="sw"><div class="chip" style="background:#4F6B5C"></div><p>Sage Deep<br><code>#4F6B5C</code></p></div>
+      <div class="sw"><div class="chip" style="background:#3D544A"></div><p>Moss<br><code>#3D544A</code></p></div>
+    </div>
+    <p class="group">Surfaces &amp; soft tints</p>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#FFFFFF"></div><p>Surface<br><code>#FFFFFF</code></p></div>
+      <div class="sw"><div class="chip" style="background:#F5F2EA"></div><p>Cream Warm<br><code>#F5F2EA</code></p></div>
+      <div class="sw"><div class="chip" style="background:#EEF2EC"></div><p>Sage Whisper<br><code>#EEF2EC</code></p></div>
+      <div class="sw"><div class="chip" style="background:#DFE7E0"></div><p>Sage Soft<br><code>#DFE7E0</code></p></div>
+      <div class="sw"><div class="chip" style="background:#E8E3D7"></div><p>Border<br><code>#E8E3D7</code></p></div>
+    </div>
+    <p class="group">Text</p>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#20231F"></div><p>Heading<br><code>#20231F</code></p></div>
+      <div class="sw"><div class="chip" style="background:#2F332E"></div><p>Body<br><code>#2F332E</code></p></div>
+      <div class="sw"><div class="chip" style="background:#5A5E55"></div><p>Body Soft<br><code>#5A5E55</code></p></div>
+      <div class="sw"><div class="chip" style="background:#8A8E83"></div><p>Muted<br><code>#8A8E83</code></p></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">05 · Typography</p>
+    <h2>Four typefaces, doing different jobs</h2>
+    <p class="lead">Cinzel sets the structure, Bodoni Moda carries the feeling, and Jost keeps everything clear and readable. All are free on Google Fonts.</p>
+    <div class="type">
+      <div><div class="sample" style="font-family:var(--display)">CINZEL</div><p class="use">Primary headlines, program names, eyebrows, event titles, brand signatures. Identity, authority, permanence.</p></div>
+      <div><div class="sample" style="font-family:var(--feeling);font-style:italic">Bodoni Moda Italic</div><p class="use">Secondary headlines, action words, emotional hooks, campaign statements. Energy, ambition, movement.</p></div>
+      <div><div class="sample" style="font-family:var(--feeling)">Bodoni Moda 1234567890</div><p class="use">Oversized numbers, statistics, promotional offers, editorial features. Sophistication, impact.</p></div>
+      <div><div class="sample" style="font-family:var(--text)">Jost: the quick brown fox jumps over the lazy dog</div><p class="use">Body copy, instructor credentials, calls to action, captions, details. Clarity, accessibility.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">06 · Imagery</p>
+    <h2>Photography &amp; line art</h2>
+    <p class="lead">Sophisticated, empowered and alive. Active women building their businesses, in groups and on their own, between parenting and caretaking, in the real places the work happens. Real and diverse: women of all ages, shapes, sizes and colours, not stock-perfect.</p>
+    <div class="two">
+      <div><h3>Lean into</h3><ul>
+        <li>Active, collaborative moments, together and solo</li>
+        <li>Real settings: cafes, kitchen tables, coworking spaces</li>
+        <li>Life between parenting, caretaking and building</li>
+        <li>Natural light, warm undertones, hands at work</li>
+        <li>Single-colour line drawings on cream</li>
+      </ul></div>
+      <div><h3>Stay away from</h3><ul>
+        <li>Posed stillness and quiet still-lifes</li>
+        <li>The stock "businesswoman pointing at a chart"</li>
+        <li>Tech stock imagery: floating laptops, glowing circuits</li>
+        <li>Over-saturated or neon palettes</li>
+        <li>Mid-2010s startup looks: gradients, geometric blobs</li>
+      </ul></div>
+    </div>
+    <p class="note">Calm, soft-light stillness is reserved for The Practice. The life of a woman founder isn't still.</p>
+  </section>
+
+  <section style="border-bottom:0;text-align:center">
+    <p class="beat">The brand is small on purpose.</p>
+    <a class="btn" href="quinta-brand-guidelines-ed02.pdf" download>Download the full guidelines (PDF)</a>
+    <p style="margin:1rem 0 0;font-size:.92rem;color:var(--body-soft)">Questions about using the brand? <a href="mailto:hello@quintaand.co">hello@quintaand.co</a></p>
+  </section>
+</main>
+
+<footer><img src="mark-sprout.svg" alt="" width="22" height="17">Quinta &amp; Co. · Brand Guidelines · Ed. 02 · A living document, updated as the brand grows.</footer>
+</body>
+</html>
