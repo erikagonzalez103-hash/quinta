@@ -23,12 +23,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&display=swap">
 <!-- BOOKS BEFORE BUBBLY - Tuesday 15 Dec 2026 (handoff from Erika, 12 Nov).
-     Bookings are Cal.com only, on day-only events ending -bbb (20 seats each):
+     Since 26 Nov, booking is on Stripe through the stripe-checkout function
+     (offer "bbb", see the BOOKING script below); stripe-webhook books the seats
+     and sends the emails. The old Cal.com -bbb events are hidden. Classes:
      bookkeeping-1-bbb 10:00, bookkeeping-2-bbb 11:30, year-end-tax-bbb 1:30,
-     bundles keep-the-books-bbb (anchored on Bookkeeping 1) and books-to-taxes-bbb
-     (anchored on Bookkeeping 2); a bundle's second class is booked through its
-     hidden -bbb-redeem twin, linked from bundle/ and the welcome email.
-     Short link: quintaand.co/go/bubbly. -->
+     bundles keep-the-books-bbb and books-to-taxes-bbb (20 seats per class).
+     The one earlier Cal.com Books to Taxes buyer had her Year-End Tax seat
+     booked by hand on 29 Nov; year-end-tax-bbb-redeem stays open only so the
+     link in her email still works. Short link: quintaand.co/go/bubbly. -->
 <style>
   /* Landing page — Quinta editorial: cream + forest, Cinzel labels, Fraunces voice. Single deliberate light world. */
   :root {
@@ -438,7 +440,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
 <section class="band band-whisper sec">
   <div class="wrap">
     <div class="details">
-      <div class="detail"><div class="k">When</div><div class="val">Tuesday, December 15, 2026<br><em>10 a.m. – 3 p.m.</em></div></div>
+      <div class="detail"><div class="k">When</div><div class="val">Tuesday, December 15, 2026<br><em>10 a.m. – 3 p.m. Dallas time</em></div></div>
       <div class="detail"><div class="k">Where</div><div class="val">kiln Preston Hollow<br><em>Dallas, or join online</em></div></div>
       <div class="detail"><div class="k">Seats</div><div class="val">20 per class<br><em>in the room and online</em></div></div>
     </div>
@@ -542,7 +544,10 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
       m = document.createElement("p");
       m.className = "bbb-msg";
       m.setAttribute("role", "status");
-      m.setAttribute("style", "margin:.6rem 0 0;font-size:.9rem;line-height:1.45;color:#9C3B2E");
+      /* Dark red reads on the cream cards; on the forest-green bundle cards
+         it all but disappears, so those get a pale rose instead. */
+      var dark = a.closest && a.closest(".bundle, .band-forest");
+      m.setAttribute("style", "margin:.6rem 0 0;font-size:.9rem;line-height:1.45;color:" + (dark ? "#F6DED6" : "#9C3B2E"));
       a.parentNode.insertBefore(m, a.nextSibling);
     }
     m.textContent = text;
@@ -565,25 +570,50 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
       a.textContent = "Taking you to payment…";
       var old = a.parentNode.querySelector(".bbb-msg"); if (old) old.textContent = "";
 
+      var settled = false;
       function done(text, reason) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         busy = false;
         a.textContent = a.getAttribute("data-label");
         say(a, text);
         track("bbb_checkout_error", { reason: reason, class_slug: slug });
       }
+      /* A request that hangs (weak phone signal, a slow server) would leave
+         every button stuck on "Taking you to payment…". After 20 seconds,
+         give up and show the email fallback. */
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (ctl) ctl.abort();
+        done("This is taking too long. Try again, or email hello@quintaand.co and we'll book you in.", "timeout");
+      }, 20000);
       fetch(FN, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: ctl ? ctl.signal : undefined,
         body: JSON.stringify({ offer: "bbb", item: slug, ref: ref,
           meta: window.QuintaMeta ? QuintaMeta.ids() : null, utm: utm() })
       }).then(function (r) { return r.json(); }).then(function (d) {
+        if (settled) return;
         if (d && d.url) {
+          settled = true;
+          clearTimeout(timer);
           // Meta's InitiateCheckout; wait for the pixel before leaving (js/meta.js).
           var sent = window.QuintaMeta ? QuintaMeta.checkout([slug], it[1], it[0]) : Promise.resolve();
           sent.then(function () { window.location.href = d.url; });
           return;
         }
-        if (d && d.error === "full") { done("That class is full. Email hello@quintaand.co and we'll tell you if a seat opens.", "full"); return; }
+        if (d && d.error === "full") {
+          /* Name the class that's full, and for a bundle point to the class
+             that is still open as a single. */
+          var NAMES = { "bookkeeping-1": "Bookkeeping 1", "bookkeeping-2": "Bookkeeping 2", "year-end-tax": "Year-End Tax Readiness" };
+          var full = (d.classes || []).map(function (c) { return NAMES[c] || c; });
+          var msg = full.length ? full.join(" and ") + (full.length > 1 ? " are" : " is") + " full." : "That class is full.";
+          if (/keep-the-books|books-to-taxes/.test(slug) && full.length === 1) msg += " The other class in this bundle is still open as a $99 single above.";
+          done(msg + " Email hello@quintaand.co and we'll tell you if a seat opens.", "full");
+          return;
+        }
         if (d && d.error === "closed") { done("Booking for Books Before Bubbly has closed. Email hello@quintaand.co and we'll see what we can do.", "closed"); return; }
         throw new Error((d && d.error) || "no url");
       }).catch(function (err) {
@@ -592,6 +622,33 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
       });
     });
   });
+  /* role="button" promises the Space key works, which links don't do on
+     their own. */
+  Array.prototype.forEach.call(document.querySelectorAll('a[data-cal][role="button"]'), function (a) {
+    a.addEventListener("keydown", function (ev) {
+      if (ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); a.click(); }
+    });
+  });
+
+  /* After sales close (midnight before the day, same as BBB_CLOSE in
+     stripe-checkout), the page says so instead of offering seats it can't
+     sell. */
+  if (Date.now() >= Date.parse("2026-12-15T06:00:00Z")) {
+    Array.prototype.forEach.call(document.querySelectorAll("a[data-cal]"), function (a) {
+      var p = document.createElement("p");
+      p.className = "bbb-closed";
+      p.setAttribute("style", "margin:.4rem 0 0;font-size:.95rem;font-style:italic");
+      p.textContent = "Booking has closed";
+      a.parentNode.replaceChild(p, a);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('a.btn[href="#classes"]'), function (a) {
+      a.textContent = "Booking has closed";
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".scarcity"), function (p) {
+      p.textContent = "Booking for Books Before Bubbly has closed. Questions? hello@quintaand.co";
+    });
+  }
+
   // Back from Stripe with the Back button: buttons work again.
   window.addEventListener("pageshow", function () {
     busy = false;
@@ -618,11 +675,16 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
     if (sid) {
       /* The real amount, from Stripe: a code typed in Stripe's box (e.g.
          HERDALLAS15) means she paid less than the list price we stored.
-         If Stripe can't be asked, fall back to the list price. */
+         If Stripe can't be asked, fall back to the list price - but only in
+         the tab that started the checkout (it holds qc_bbb_cart), so a
+         shared or bookmarked link can never count as a sale. Stripe saying
+         "not paid" counts nothing. */
       var sendPurchase = function (paid) {
         try {
           if (localStorage.getItem("qc_ga_purchased_" + sid) === "1") return;
           var cart = JSON.parse(sessionStorage.getItem("qc_bbb_cart") || "null");
+          if (paid && paid.paid !== true) return;
+          if (!paid && !cart) return;
           var ev = { transaction_id: sid, currency: "USD" };
           if (cart) { ev.value = cart.value; ev.items = cart.items; }
           if (paid && typeof paid.amount === "number") {
@@ -649,6 +711,16 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
         if (window.QuintaMeta) QuintaMeta.purchased(sid);
       });
     }
+    /* Tidy the address bar once everything has read it, so the booked link
+       isn't shared, bookmarked or synced to another device (where it would
+       show "You're in" to someone who hasn't paid). */
+    window.addEventListener("load", function () {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.delete("booked"); u.searchParams.delete("s");
+        history.replaceState(null, "", u.pathname + (u.searchParams.toString() ? "?" + u.searchParams.toString() : "") + u.hash);
+      } catch (e) {}
+    });
   }
   /* Reduced motion: show the still, not the loop. */
   try {
@@ -659,7 +731,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
 })();
 </script>
 <script src="../config.js?v=8"></script>
-<script src="../app.js?v=13" defer></script>
+<script src="../app.js?v=14" defer></script>
 <script src="../js/meta.js?v=6" defer></script>
 </body>
 </html>

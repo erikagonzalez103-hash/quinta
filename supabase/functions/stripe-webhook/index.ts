@@ -337,12 +337,12 @@ async function bbbBooked(o: {
     : `<p style="margin:0 0 16px"><strong>Where:</strong> ${esc(BBB_WHERE)}. Bring your laptop, and the bubbly is on us after.</p>`;
   const okStudent = await mail([o.email], "You're in: Books Before Bubbly, Tuesday, December 15",
     wrapB(`<p style="margin:0 0 16px">Hi ${esc(o.first)},</p>
-      <p style="margin:0 0 16px">Thank you. You're booked for <strong>Books Before Bubbly</strong> on <strong>Tuesday, December 15</strong>:</p>
+      <p style="margin:0 0 16px">Thank you. You're booked for <strong>Books Before Bubbly</strong> on <strong>Tuesday, December 15</strong> (all times are Dallas time, Central):</p>
       <ul style="margin:0 0 18px;padding-left:20px">${list}</ul>
       ${where}
       <p style="margin:0 0 16px;font-size:14px;color:#5A5E55">Need to change something? Just reply to this email.
         <a href="https://quintaand.co/policies.html" style="color:#5A5E55">Our policies</a>.</p>`),
-    `Hi ${o.first},\n\nThank you. You're booked for Books Before Bubbly on Tuesday, December 15:\n\n${listText}\n\n`
+    `Hi ${o.first},\n\nThank you. You're booked for Books Before Bubbly on Tuesday, December 15 (all times are Dallas time, Central):\n\n${listText}\n\n`
       + (o.online ? "You're joining online. Your teacher will email you the video link before class.\n"
                   : `Where: ${BBB_WHERE}. Bring your laptop.\n`)
       + `\nNeed to change something? Just reply to this email.\n\nQuinta & Co.\n`,
@@ -474,7 +474,7 @@ serve(async (req) => {
         value: paid !== null ? paid / 100 : 0,
         contentIds: ids,
         contentName: offer === "oct21" ? "October 21 classes" : offer === "gift" ? "Buy one, gift one"
-          : offer === "shopsmall" ? "Black Friday sale" : offer === "bbb" ? "Books Before Bubbly"
+          : offer === "shopsmall" ? String(s?.metadata?.sale || "Black Friday sale") : offer === "bbb" ? "Books Before Bubbly"
           : "Choose your own classes",
         sourceUrl: offer === "oct21" ? "https://quintaand.co/oct21.html"
           : offer === "shopsmall" ? "https://quintaand.co/shopsmall/"
@@ -649,7 +649,10 @@ serve(async (req) => {
     /* The sale marks its rows in notes, so the sales page and ledger can
        tell a Black Friday seat from a full-price one. One class on its own
        is a "single", as it would be on Cal.com. */
-    const SALE_NOTE = isSale ? "Black Friday sale, 15% off (SHOPSMALL15)" : null;
+    // Which sale: stripe-checkout writes metadata.sale/code (Black Friday sessions had only code).
+    const SALE_NOTE = isSale
+      ? `${String(s?.metadata?.sale || "Black Friday sale")}, 15% off (${String(s?.metadata?.code || "SHOPSMALL15")})`
+      : null;
     const rows = slugs.map((slug, i) => row({
       student_name: name || null,
       student_email: email,

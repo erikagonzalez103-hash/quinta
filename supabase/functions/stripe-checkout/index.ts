@@ -124,9 +124,19 @@ const PRICES: Record<string, { cents: number; name: string }> = {
      past the window cannot be discounted after Saturday.
    `preview` lets the local preview make a session outside the window. Anyone
    can send it, and all it buys them is the sale price a few hours early. */
-const SALE_START = Date.parse("2026-11-27T06:00:00Z");   // Fri 27 Nov, 12:00 a.m. Dallas
-const SALE_END   = Date.parse("2026-11-29T06:00:00Z");   // Sun 29 Nov, 12:00 a.m. Dallas
-const SALE_CODE  = "SHOPSMALL15";
+/* One sale at a time on /shopsmall. The one whose window is open is used;
+   outside every window the page gets "not_yet" or "closed".
+   - Black Friday used promotion code SHOPSMALL15 (looked up by name).
+   - Cyber Week uses COUPON fB39YuSm, named CYBERWEEK15, attached directly
+     with no promotion code on purpose: a promotion code could also be typed
+     into the Books Before Bubbly checkout box, and the sale excludes BBB. */
+type Sale = { start: number; end: number; code: string; name: string; coupon?: string };
+const SALES: Sale[] = [
+  { start: Date.parse("2026-11-27T06:00:00Z"), end: Date.parse("2026-11-29T06:00:00Z"),   // Fri 27 - Sat 28 Nov, Dallas
+    code: "SHOPSMALL15", name: "Black Friday sale" },
+  { start: Date.parse("2026-11-30T06:00:00Z"), end: Date.parse("2026-12-07T06:00:00Z"),   // Mon 30 Nov - Sun 6 Dec, Dallas
+    code: "CYBERWEEK15", name: "Cyber Week sale", coupon: "fB39YuSm" },
+];
 
 /* BOOKS BEFORE BUBBLY, Tue 15 Dec 2026 (Erika, 26 Nov)
    Moved off Cal.com checkout because Cal.com counts a booking on one link as
@@ -414,8 +424,14 @@ serve(async (req) => {
       form.set("custom_text[submit][message]",
         "**Tuesday, December 15** at kiln Preston Hollow in Dallas, or live online. Your confirmation comes by email the moment you pay.");
       /* The "Add promotion code" box, for HERDALLAS15. Stripe accepts any
-         active code here, which Erika is fine with (HERHOUSE would work too). */
+         active code whose own limits allow it (Erika is fine with that).
+         HERHOUSE does NOT work here - it is limited to another product. A new
+         code made before 15 Dec should list its products, or have a minimum
+         above $168, or it will also take money off the bundles. */
       form.set("allow_promotion_codes", "true");
+      /* Show $99 in dollars. With Adaptive Pricing on (the account default),
+         Stripe showed a Texas buyer CA$146 on 3 of her 6 tries. */
+      form.set("adaptive_pricing[enabled]", "false");
       // An open cart isn't holding a seat, so don't leave it payable for a day.
       form.set("expires_at", String(Math.floor(Date.now() / 1000) + 31 * 60));
     } else if (isSale) {
@@ -424,8 +440,11 @@ serve(async (req) => {
          the webhook's one-recipient email exactly as it already works. */
       const now = Date.now();
       const preview = body?.preview === true && req.headers.get("origin") === "http://localhost:8137";
-      if (!preview && (now < SALE_START || now >= SALE_END)) {
-        return json({ error: now < SALE_START ? "not_yet" : "closed" }, 409);
+      const open = SALES.find((x) => now >= x.start && now < x.end);
+      // The local preview borrows the next sale (or the last one) to test with.
+      const sale = open || (preview ? (SALES.find((x) => now < x.end) || SALES[SALES.length - 1]) : null);
+      if (!sale) {
+        return json({ error: SALES.some((x) => now < x.start) ? "not_yet" : "closed" }, 409);
       }
 
       const raw: unknown[] = Array.isArray(body?.slugs) ? body.slugs : [];
@@ -453,14 +472,23 @@ serve(async (req) => {
 
       /* The page quoted 15% off. If the code can't be attached, refuse
          rather than send her on to full price - same rule as choose-your-own. */
-      const p = await promo(SALE_CODE);
-      if (!p) {
-        console.error(`PROMOTION CODE ${SALE_CODE} NOT FOUND OR ARCHIVED. Refused rather than overcharge.`);
-        return json({ error: "discount_unavailable", code: SALE_CODE }, 409);
+      if (sale.coupon) {
+        /* A coupon that's expired or deleted makes Stripe refuse the whole
+           session (stripe_failed below), so she is never sent to full price. */
+        form.set("discounts[0][coupon]", sale.coupon);
+      } else {
+        const p = await promo(sale.code);
+        if (!p) {
+          console.error(`PROMOTION CODE ${sale.code} NOT FOUND OR ARCHIVED. Refused rather than overcharge.`);
+          return json({ error: "discount_unavailable", code: sale.code }, 409);
+        }
+        form.set("discounts[0][promotion_code]", p.id);
       }
-      form.set("discounts[0][promotion_code]", p.id);
-      appliedCode = SALE_CODE;
-      form.set("metadata[code]", SALE_CODE);
+      appliedCode = sale.code;
+      form.set("metadata[code]", sale.code);
+      form.set("metadata[sale]", sale.name);
+      // Dollars, as the page quotes (see the same line in the BBB branch).
+      form.set("adaptive_pricing[enabled]", "false");
     } else if (isOct21) {
       /* WEDNESDAY 21 OCTOBER, booked here rather than in Cal.com. She picks
          sessions, not classes: two teachers can run the same class at

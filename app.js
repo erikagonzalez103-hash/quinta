@@ -359,10 +359,16 @@
      It switches itself off, and does nothing outside the window. Keep the
      class list in step with SELLABLE in shopsmall/index.html and PRICES in
      the stripe-checkout function. ?sale=1 on localhost previews it.
-     Safe to delete after 29 Nov. */
+     CYBER WEEK (Erika, 29 Nov): the same sale again, Mon 30 Nov 12 a.m. to
+     Mon 7 Dec 12 a.m. Dallas time, with CYBERWEEK15 applied on Stripe.
+     The window, wording and GA promotion name below are Cyber Week's now.
+     Safe to delete after 7 Dec. */
   var SALE = {
-    start: Date.parse("2026-11-27T06:00:00Z"),
-    end: Date.parse("2026-11-29T06:00:00Z"),
+    start: Date.parse("2026-11-30T06:00:00Z"),
+    end: Date.parse("2026-12-07T06:00:00Z"),
+    bar: "Cyber Week: <strong>15% off every class</strong>, through Sunday, December 6. ",
+    promoId: "cyberweek",
+    promoName: "Cyber Week sale",
     slugs: ["entity-setup", "landlord", "rental-management", "rental-growth", "bookkeeping-1", "bookkeeping-2", "taxes",
             "certification", "financial-planning", "tax-strategy", "trademarks",
             "brand-101", "module-1", "module-2", "module-3"]
@@ -388,7 +394,7 @@
       bar.className = "sale-bar";
       bar.setAttribute("style", "background:#4F6B5C;color:#FAFAF6;text-align:center;font-size:14.5px;" +
         "line-height:1.45;padding:10px 16px");
-      bar.innerHTML = "Black Friday &amp; Small Business Saturday: <strong>15% off every class</strong>, through Saturday. " +
+      bar.innerHTML = SALE.bar +
         '<a href="/shopsmall/" style="color:#FAFAF6;font-weight:600;text-decoration:underline;white-space:nowrap">Shop the sale &rarr;</a>';
       document.body.insertBefore(bar, document.body.firstChild);
 
@@ -396,7 +402,7 @@
          view_promotion when the bar shows, select_promotion on any click
          into the sale - the bar, a card, or a class page button - with
          clicked_from saying which, as the Book buttons do. */
-      var PROMO = { promotion_id: "shopsmall", promotion_name: "Black Friday sale" };
+      var PROMO = { promotion_id: SALE.promoId, promotion_name: SALE.promoName };
       function promo(name, slot, slug) {
         var p = { promotion_id: PROMO.promotion_id, promotion_name: PROMO.promotion_name,
                   creative_slot: slot, clicked_from: slot };

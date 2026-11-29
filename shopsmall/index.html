@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>15% off every class: Black Friday &amp; Small Business Saturday | Quinta &amp; Co.</title>
-<meta name="description" content="Every Quinta &amp; Co. class is 15% off through Saturday, November 28, 2026. Buy for yourself or as a gift, and pick your date when it's posted. Bundles not included.">
+<title>15% off every class: Cyber Week | Quinta &amp; Co.</title>
+<meta name="description" content="Every Quinta &amp; Co. class is 15% off through Sunday, December 6, 2026. Buy for yourself or as a gift, and pick your date when it's posted. Bundles not included.">
 <meta name="theme-color" content="#FAFAF6">
-<!-- A two-day sale page: kept out of search so it doesn't linger in results after Saturday. -->
+<!-- A short sale page (Black Friday, then Cyber Week): kept out of search so it doesn't linger in results. -->
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://quintaand.co/shopsmall/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Quinta &amp; Co.">
-<meta property="og:title" content="15% off every class, through Saturday">
-<meta property="og:description" content="Black Friday and Small Business Saturday at Quinta &amp; Co. Buy a class for yourself or as a gift, and pick the date later.">
+<meta property="og:title" content="15% off every class, through Sunday, December 6">
+<meta property="og:description" content="Cyber Week at Quinta &amp; Co. Buy a class for yourself or as a gift, and pick the date later.">
 <meta property="og:url" content="https://quintaand.co/shopsmall/">
 <meta property="og:image" content="https://quintaand.co/images/og-default.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -126,11 +126,11 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
 
 <main>
   <div class="ss-wrap" id="ssMain">
-    <p class="ss-kicker">Black Friday &amp; Small Business Saturday</p>
+    <p class="ss-kicker">Cyber Week</p>
     <h1 class="ss-h1">15% off every class.</h1>
-    <p class="ss-lead">Through Saturday at midnight, every class is 15% off. Pick as many as
-      you like, for yourself or as a gift. Code SHOPSMALL15 is applied for you, so there's
-      nothing to type. Bundles aren't part of the sale.</p>
+    <p class="ss-lead">Through Sunday, December 6, every class is 15% off. Pick as many as
+      you like, for yourself or as a gift. Code CYBERWEEK15 is applied for you, so there's
+      nothing to type. Bundles and Books Before Bubbly aren't part of the sale.</p>
     <p class="ss-note">Most spring dates aren't on the calendar yet, and that's fine. Pay the sale
       price now and we'll email you a booking link for each class, to use when the dates go up.
       Your classes are good until June 30, 2027, and if we haven't given one a date by then,
@@ -194,13 +194,16 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
      live in the stripe-checkout function ("shopsmall" offer), which trusts
      nothing from this page except which classes were ticked. */
   var FN = "https://pmpaslevwimofohirves.supabase.co/functions/v1/stripe-checkout";
-  var CODE = "SHOPSMALL15";
+  /* Cyber Week (29 Nov). Black Friday ran here 27-28 Nov with SHOPSMALL15;
+     the same page and checkout now run Cyber Week with CYBERWEEK15. */
+  var CODE = "CYBERWEEK15";
+  var SALE_NAME = "Cyber Week sale";
   var PCT = 15;
 
   /* The same window the function enforces, Dallas time. ?preview=1 on the
-     local preview (localhost:8137) shows the open page before Friday. */
-  var START = Date.parse("2026-11-27T06:00:00Z");
-  var END = Date.parse("2026-11-29T06:00:00Z");
+     local preview (localhost:8137) shows the open page before it opens. */
+  var START = Date.parse("2026-11-30T06:00:00Z");   // Mon 30 Nov, 12 a.m. Dallas
+  var END = Date.parse("2026-12-07T06:00:00Z");     // Mon 7 Dec, 12 a.m. Dallas (end of Sun 6 Dec)
   var PREVIEW = location.hostname === "localhost" && /[?&]preview=1/.test(location.search);
 
   /* Every class with a teacher and a $0 redeem link in Cal.com. Keep in step
@@ -249,7 +252,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
   }
   function gaItem(slug, gift) {
     var full = cents(slug);
-    return { item_id: slug, item_name: bySlug(slug).name, item_category: "Black Friday sale",
+    return { item_id: slug, item_name: bySlug(slug).name, item_category: SALE_NAME,
              item_variant: gift ? "gift" : "for me", coupon: CODE,
              price: off(full) / 100, discount: (full - off(full)) / 100, quantity: 1 };
   }
@@ -260,13 +263,13 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
   if (!PREVIEW && (now < START || now >= END)) {
     var main = document.getElementById("ssMain");
     main.innerHTML = now < START
-      ? '<p class="ss-kicker">Black Friday &amp; Small Business Saturday</p>' +
-        '<h1 class="ss-h1">15% off every class, starting Friday.</h1>' +
-        '<p class="ss-closed">The sale opens Friday, November 27 at 12 a.m. Central and runs ' +
-        'through Saturday. Come back then, or <a href="../foundations.html">look through the classes</a> now.</p>'
-      : '<p class="ss-kicker">Black Friday &amp; Small Business Saturday</p>' +
+      ? '<p class="ss-kicker">Cyber Week</p>' +
+        '<h1 class="ss-h1">15% off every class, starting Monday.</h1>' +
+        '<p class="ss-closed">The sale opens Monday, November 30 at 12 a.m. Central and runs ' +
+        'through Sunday, December 6. Come back then, or <a href="../foundations.html">look through the classes</a> now.</p>'
+      : '<p class="ss-kicker">Cyber Week</p>' +
         '<h1 class="ss-h1">The sale has ended.</h1>' +
-        '<p class="ss-closed">Thank you to everyone who shopped small with us. ' +
+        '<p class="ss-closed">Thank you to everyone who shopped with us. ' +
         '<a href="../foundations.html">See the classes</a>, or come to a free ' +
         '<a href="../coffee.html">Coffee with Quinta</a>.</p>';
     return;
@@ -328,8 +331,8 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
     if (c.mine.length) parts.push(c.mine.length + (c.mine.length === 1 ? " class" : " classes") + " for you");
     if (c.gift) parts.push("1 gift");
     sum.innerHTML = esc(parts.join(" + ")) + " &middot; <s>" + money(c.total) + "</s> <b>" + money(c.after) + "</b>";
-    // The carousel says "use code SHOPSMALL15" - tell her it's already on.
-    codeLine.innerHTML = "<strong>Code SHOPSMALL15 is already applied</strong>, so there's nothing to type. You'll see the 15% on the payment page.";
+    // Posts may say "use code CYBERWEEK15" - tell her it's already on.
+    codeLine.innerHTML = "<strong>Code " + CODE + " is already applied</strong>, so there's nothing to type. You'll see the 15% on the payment page.";
     go.disabled = false;
     go.textContent = "Continue to payment";
   }
@@ -378,7 +381,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
     // Google Analytics, never in the way of the sale.
     var items = c.mine.map(function (s) { return gaItem(s, false); });
     if (c.gift) items.push(gaItem(c.gift, true));
-    track("booking_start", { class_slug: c.all.join(","), class_name: "Black Friday sale", price: "paid",
+    track("booking_start", { class_slug: c.all.join(","), class_name: SALE_NAME, price: "paid",
       referred: referred, clicked_from: "shopsmall", gift: c.gift ? "yes" : "no" });
     track("begin_checkout", { currency: "USD", value: c.after / 100, coupon: CODE, items: items });
     // For the purchase event on the thank-you page (same browser, same tab).
@@ -398,12 +401,12 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
     }).then(function (r) { return r.json(); }).then(function (d) {
       // Only on to Stripe if the 15% is really attached - never a full price this page didn't quote.
       if (d && d.url && d.code === CODE) {
-        var sent = window.QuintaMeta ? QuintaMeta.checkout(c.all, c.after / 100, "Black Friday sale") : Promise.resolve();
+        var sent = window.QuintaMeta ? QuintaMeta.checkout(c.all, c.after / 100, SALE_NAME) : Promise.resolve();
         sent.then(function () { window.location.href = d.url; });
         return;
       }
       if (d && d.error === "closed") { fail("The sale has ended, so we haven't sent you on to payment.", "closed"); return; }
-      if (d && d.error === "not_yet") { fail("The sale opens Friday at 12 a.m. Central. Come back then!", "not_yet"); return; }
+      if (d && d.error === "not_yet") { fail("The sale opens Monday, November 30 at 12 a.m. Central. Come back then!", "not_yet"); return; }
       if (d && (d.error === "discount_unavailable" || d.url)) {
         fail("The 15% isn't applying right now, so we haven't sent you to payment at full price. " +
           "Email hello@quintaand.co and we'll send you a link at the sale price.", "discount_unavailable");
@@ -423,7 +426,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
   /* A class page link can land here with one class ticked: /shopsmall/?c=landlord */
   var pre = new URLSearchParams(location.search).get("c");
   draw();
-  track("view_item_list", { item_list_id: "shopsmall", item_list_name: "Black Friday sale",
+  track("view_item_list", { item_list_id: "shopsmall", item_list_name: SALE_NAME,
     items: shown.map(function (s) { return gaItem(s, false); }) });
   if (pre && shown.indexOf(pre) !== -1) {
     var box = list.querySelector('input[value="' + pre + '"]');
