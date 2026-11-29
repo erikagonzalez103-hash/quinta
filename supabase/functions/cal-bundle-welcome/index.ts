@@ -431,7 +431,10 @@ serve(async (req) => {
           ? await undoBooking(bookedSlug, buyer)
           : await recordBooking(
               bookedSlug, buyer, String(booked),
-              typeof p?.price === "number" ? Math.round(p.price * 100) : null);
+              /* Cal.com sends price already in cents (9900 = $99). It was
+                 multiplied by 100 again until 29 Nov 2026, which recorded
+                 $99 as $9,900 (two rows, corrected by hand that day). */
+              typeof p?.price === "number" ? Math.round(p.price) : null);
       } catch (e) {
         console.error("ledger write threw", e);
         ledger = { ledger: "threw", detail: String(e) };

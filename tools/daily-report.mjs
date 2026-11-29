@@ -78,36 +78,48 @@ const row = (left, right) => `
     <span>${left}</span><span style="color:#5A5E55;white-space:nowrap;">${right}</span>
   </div>`;
 
-/* Who has used this week's kit - from kit_events, all-time for the kit, so
-   the card answers "who still hasn't opened it?" rather than "who opened it
-   today". Each teacher: opened / downloaded her Story / copied her poll
-   answers or captions, and when she was last in. null = table not set up or
-   unreadable, and the card is left out rather than reading as "nobody". */
-export function kitCard(kitRows, faculty, label) {
-  if (!kitRows) return "";
-  const when = (iso) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
-  const by = {};
-  for (const r of kitRows) {
-    const e = String(r.faculty_email || "").toLowerCase();
-    const s = by[e] || (by[e] = { open: false, story: false, copies: 0, last: null });
-    if (r.action === "open") s.open = true;
-    if (r.action === "download") s.story = true;
-    if (r.action === "copy") s.copies++;
-    s.last = r.created_at;
+/* WHAT'S ON NOW AND NEXT (Erika, 29 Nov): the report covers what's running
+   or coming up, not past events. Past ones (the Oct 21 RSVPs, the Week 2 kit,
+   the running total "since the sale opened Sept 29") were removed.
+
+   SALES - a sale's running total shows from its first day through the
+   morning after its last (so the final total arrives). Add the next sale here.
+   EVENTS - a one-day event's seats per class show until the day itself.
+   Add the next event here; past ones drop off on their own. */
+export const SALES = [
+  { label: "Cyber Week so far (Nov 30 – Dec 6)", start: "2026-11-30T06:00:00Z", end: "2026-12-07T06:00:00Z" },
+];
+export const EVENTS = [
+  { name: "Books Before Bubbly — Tuesday, December 15", day: "2026-12-15", seats: 20, classes: [
+    { slug: "bookkeeping-1", name: "Bookkeeping 1 · 10:00 AM" },
+    { slug: "bookkeeping-2", name: "Bookkeeping 2 · 11:30 AM" },
+    { slug: "year-end-tax", name: "Year-End Tax Readiness · 1:30 PM" },
+  ] },
+];
+const DAY_MS = 24 * 60 * 60 * 1000;
+/* The sale whose window (plus one day) contains the report's day, or null. */
+export function activeSale(reportAt, sales = SALES) {
+  const t = reportAt.getTime();
+  return sales.find((s) => t >= Date.parse(s.start) && t < Date.parse(s.end) + DAY_MS) || null;
+}
+/* Events still to come, counted from the day the email is sent. */
+export function upcomingEvents(runDay, events = EVENTS) {
+  return events.filter((e) => e.day >= runDay);
+}
+/* Seats per class for one event. rows = enrollments booked/taken on its day. */
+export function eventCard(ev, rows) {
+  if (rows === null) {
+    return card(ev.name, `<p style="margin:0;line-height:1.65;color:#8A2B2B;font-weight:600;">The ledger could not be read — this is NOT "no one booked".</p>`);
   }
-  const lines = faculty.map((f) => ({ f, s: by[f.email] }))
-    .sort((a, b) => (b.s ? 1 : 0) - (a.s ? 1 : 0) || a.f.name.localeCompare(b.f.name))
-    .map(({ f, s }) => {
-      if (!s) return row(`○ ${esc(f.name)}`, `<span style="color:#B4503C;">not opened yet</span>`);
-      const did = [s.story ? "downloaded her Story" : "no Story download",
-                   s.copies ? `${s.copies} ${s.copies === 1 ? "copy" : "copies"}` : "nothing copied"].join(" · ");
-      return row(`${s.story ? "✓" : "◐"} ${esc(f.name)} <span style="color:#5A5E55;">— ${did}</span>`, `last in ${esc(when(s.last))}`);
-    }).join("");
-  const missing = faculty.filter((f) => !by[f.email]).length;
-  const note = quiet(missing
-    ? `${missing} ${missing === 1 ? "teacher hasn't" : "teachers haven't"} opened it yet. A press-and-hold save of the picture doesn't show here, and none of this proves she posted — her screenshots do.`
-    : "Everyone has opened it. A press-and-hold save doesn't show here, and none of this proves she posted — her screenshots do.") + '<div style="height:12px"></div>';
-  return card(label, faculty.length ? note + lines : quiet("No faculty records to report on."));
+  const lines = ev.classes.map((c) => {
+    const mine = rows.filter((r) => r.class_slug === c.slug);
+    const online = mine.filter((r) => r.attending === "online").length;
+    const left = ev.seats - mine.length;
+    const right = `<strong>${mine.length}</strong> of ${ev.seats}${online ? ` · ${online} online` : ""}`
+      + (left <= 2 ? ` <span style="color:#B4503C;">${left <= 0 ? "full" : `${left} left`}</span>` : "");
+    return row(esc(c.name), right);
+  }).join("");
+  return card(ev.name, lines);
 }
 
 /* SALES BY SOURCE - which link each sale came in on, from the utm tags the
@@ -145,45 +157,22 @@ function sourceLabel(g) {
   const name = SOURCE_LABELS[`${g.src}|${g.med}`.toLowerCase()] || `${esc(g.src)}${g.med ? ` · ${esc(g.med)}` : ""}`;
   return `${name}${g.camp ? ` <span style="color:#5A5E55;">— ${esc(g.camp)}</span>` : ""}`;
 }
-/* OCTOBER 21 RSVPs - Meet the Experts. From our own form on the landing
-   page (event_rsvps, supabase/sql/2026-10-19-event-rsvps.sql), which
-   replaced the Eventbrite link on 19 Oct. Today's names are listed so Erika
-   can see who is coming; "emails ok" marks the ones who ticked the box for
-   promotional email - the rest get October 21 news only. */
-export function rsvpCard(rows, since) {
-  if (rows === null) return "";
-  const today = rows.filter((r) => String(r.created_at || "") >= since);
-  const optedIn = rows.filter((r) => r.marketing_ok).length;
-  const by = {};
-  for (const r of rows) if (r.ref) by[r.ref] = (by[r.ref] || 0) + 1;
-  const refs = Object.entries(by).sort((a, b) => b[1] - a[1]);
-  const head = row("<strong>Today</strong>", `<strong>${today.length}</strong>`)
-    + row("All RSVPs so far", `${rows.length}`)
-    + row("Said yes to promotional email", `${optedIn}`);
-  const names = today.length
-    ? `<div style="margin:14px 0 6px;font-size:13px;color:#5A5E55;">New today</div>` +
-      today.map((r) => row(`${esc(r.name || "")} — <span style="color:#5A5E55;">${esc(r.email || "")}</span>`,
-        [r.marketing_ok ? "emails ok" : "", r.ref ? `via ${esc(r.ref)}` : ""].filter(Boolean).join(" · ") || "&nbsp;")).join("")
-    : "";
-  const teachers = refs.length
-    ? `<div style="margin:14px 0 6px;font-size:13px;color:#5A5E55;">From teacher links (all time)</div>` +
-      refs.slice(0, 8).map(([k, n]) => row(esc(k), `${n}`)).join("")
-    : "";
-  return card("October 21 RSVPs — Meet the Experts",
-    rows.length ? head + names + teachers : quiet("No RSVPs yet."));
-}
-
+/* Today's sales, plus - only while a sale is on (see SALES) - its running
+   total. sinceLabel null = no sale on, so no running total. */
 export function salesCard(todayRows, allRows, sinceLabel) {
-  if (todayRows === null || allRows === null) {
+  if (todayRows === null || (sinceLabel && allRows === null)) {
     return card("Sales by source", `<p style="margin:0;line-height:1.65;color:#8A2B2B;font-weight:600;">The ledger could not be read — this is NOT "no sales".</p>`);
   }
   const block = (groups) => groups.map((g) => row(sourceLabel(g), `${g.n} ${g.n === 1 ? "sale" : "sales"} · ${money(g.cents)}`)).join("");
-  const today = salesBySource(todayRows), all = salesBySource(allRows);
+  const today = salesBySource(todayRows);
   const total = (gs) => gs.reduce((t, g) => t + g.cents, 0), count = (gs) => gs.reduce((t, g) => t + g.n, 0);
-  return card("Sales by source",
-    (today.length ? block(today) : quiet("No sales today.")) +
-    `<div style="margin:18px 0 8px;font-size:12px;letter-spacing:.14em;color:#4F6B5C;text-transform:uppercase;">${esc(sinceLabel)} · ${count(all)} ${count(all) === 1 ? "sale" : "sales"} · ${money(total(all))}</div>` +
-    (all.length ? block(all) : quiet("No sales yet.")));
+  let running = "";
+  if (sinceLabel) {
+    const all = salesBySource(allRows);
+    running = `<div style="margin:18px 0 8px;font-size:12px;letter-spacing:.14em;color:#4F6B5C;text-transform:uppercase;">${esc(sinceLabel)} · ${count(all)} ${count(all) === 1 ? "sale" : "sales"} · ${money(total(all))}</div>` +
+      (all.length ? block(all) : quiet("No sales yet."));
+  }
+  return card("Sales by source", (today.length ? block(today) : quiet("No sales today.")) + running);
 }
 
 /* UPCOMING CLASSES - the next few days of the schedule, with who teaches
@@ -307,23 +296,22 @@ function safe(title, build) {
 }
 
 export function buildReport({ now, posts, faculty, signups, referrals, sessionsToday, unbookable,
-                              waitlistUnreadable = false, kitRows = null, salesToday = [], salesAll = [],
-                              rsvpRows = null, since = "", upcoming = null, upcomingUnreadable = false }) {
+                              waitlistUnreadable = false, salesToday = [], salesAll = [], saleLabel = null,
+                              events = [], upcoming = null, upcomingUnreadable = false }) {
   const parts = [];
   // Names are compared and printed below; a faculty row with no name at all must not break that.
   faculty = (faculty || []).map((f) => ({ ...f, name: String(f.name || f.email || "(no name)") }));
 
   // --- Sales by source (first: it's the number the campaign is judged on) ---
-  parts.push(safe("Sales by source", () => salesCard(salesToday, salesAll, "Since the sale opened (Sept 29)")));
+  parts.push(safe("Sales by source", () => salesCard(salesToday, salesAll, saleLabel)));
 
   // --- Upcoming classes: who's teaching, how many are in, what to cancel ---
   if (upcoming !== null || upcomingUnreadable) {
     parts.push(safe("Upcoming classes", () => upcomingCard(upcoming || [], { unreadable: upcomingUnreadable })));
   }
 
-  // --- October 21 RSVPs (only once event_rsvps exists) ---
-  const rsvp = safe("October 21 RSVPs — Meet the Experts", () => rsvpCard(rsvpRows, since));
-  if (rsvp) parts.push(rsvp);
+  // --- Upcoming one-day events (see EVENTS): seats per class ---
+  for (const { ev, rows } of events) parts.push(safe(ev.name, () => eventCard(ev, rows)));
 
   // --- The Swarm ---
   //
@@ -346,10 +334,6 @@ export function buildReport({ now, posts, faculty, signups, referrals, sessionsT
     faculty.length ? swarmNote + roster
                    : quiet("No faculty records to report on."));
   }));
-
-  // --- This week's kit (only once kit_events exists) ---
-  const kit = safe("Week 2 kit — who has it", () => kitCard(kitRows, faculty, "Week 2 kit — who has it"));
-  if (kit) parts.push(kit);
 
   // --- Signups ---
   parts.push(safe("Signups today", () => card("Signups today",
@@ -462,24 +446,24 @@ export async function run({ fetch, env, log = console.log, now = new Date() }) {
     return r.json();
   };
 
-  const [faculty, activity, signups, referrals, sessions, kitRaw] = await Promise.all([
+  const [faculty, activity, signups, referrals, sessions] = await Promise.all([
     get("faculty?select=email,display_name,full_name"),
     get(`campaign_activity?select=faculty_email&day_key=eq.${today}`),
     get(`waitlist?select=name,email,class_name,ref,created_at&created_at=gte.${since}${until ? `&created_at=lt.${until}` : ""}&order=created_at.asc`),
     get("referral_counts?select=ref,signups&order=signups.desc"),
     get("class_sessions?select=*&status=neq.canceled"),
-    // Who has used the Week 2 kit, all-time (supabase/sql/2026-10-06-kit-events.sql).
-    get(`kit_events?select=faculty_email,action,item,created_at&kit=eq.week2&created_at=lt.${until || ranAt.toISOString()}&order=created_at.asc`),
   ]);
-  // Table not created yet (or refused) = leave the card out, not "nobody opened it".
-  const kitRows = refused.has("kit_events") ? null : kitRaw;
 
-  // Sales by source: today's purchases, and everything since the sale opened.
+  // Sales by source: today's purchases, plus the running sale's total if one is on.
   const salesCols = "select=order_ref,amount_cents,utm_source,utm_medium,utm_campaign,created_at";
   const end = until || ranAt.toISOString();
-  const salesAllRaw = await get(`enrollments?${salesCols}&created_at=gte.2026-09-29T05:00:00Z&created_at=lt.${end}`);
-  const salesAll = refused.has("enrollments") ? null : salesAllRaw;
-  const salesToday = salesAll === null ? null : salesAll.filter((r) => String(r.created_at || "") >= since);
+  const sale = activeSale(now);
+  const from = sale && sale.start < since ? sale.start : since;
+  const salesRaw = await get(`enrollments?${salesCols}&created_at=gte.${from}&created_at=lt.${end}`);
+  const salesRead = refused.has("enrollments") ? null : salesRaw;
+  const salesToday = salesRead === null ? null : salesRead.filter((r) => String(r.created_at || "") >= since);
+  const salesAll = sale && salesRead !== null
+    ? salesRead.filter((r) => String(r.created_at || "") >= new Date(sale.start).toISOString()) : salesRead;
 
   /* Upcoming classes, counted from when the email is sent (not the day it
      reports on) - "the next couple of days" means from when she reads it.
@@ -506,8 +490,12 @@ export async function run({ fetch, env, log = console.log, now = new Date() }) {
      since run logs are visible to anyone with access to the repo. */
   log(upcomingLog(upcoming, upcomingUnreadable));
 
-  const rsvpRaw = await get(`event_rsvps?select=name,email,marketing_ok,ref,src,created_at&event=eq.oct21-meet-the-experts&created_at=lt.${end}&order=created_at.asc`);
-  const rsvpRows = refused.has("event_rsvps") ? null : rsvpRaw;
+  // Upcoming one-day events: who is booked on the day (booked or taken).
+  const events = [];
+  for (const ev of upcomingEvents(runDay)) {
+    const rows = await get(`enrollments?select=class_slug,attending&session_on=eq.${ev.day}&status=in.(booked,taken)`);
+    events.push({ ev, rows: refused.has("enrollments") ? null : rows });   // unreadable ledger is not "no one booked"
+  }
 
   /* Every table failing is not "a quiet day", it is a broken key — and a
      report that cheerfully says "No signups today" when the database was
@@ -557,7 +545,7 @@ export async function run({ fetch, env, log = console.log, now = new Date() }) {
   const { html, subject } = buildReport({
     now, posts, faculty: roster, signups, referrals, sessionsToday, unbookable,
     waitlistUnreadable: refused.has("waitlist"),
-    kitRows, salesToday, salesAll, rsvpRows, since, upcoming, upcomingUnreadable,
+    salesToday, salesAll, saleLabel: sale ? sale.label : null, events, upcoming, upcomingUnreadable,
   });
 
   if (dryRun) { log(`[dry run] subject: ${subject}`); return { subject, html }; }

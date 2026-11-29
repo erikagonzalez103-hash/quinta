@@ -1,4 +1,4 @@
-import { run, startOfDallasDay, dallasDay, buildReport, kitCard, salesBySource, salesCard, rsvpCard, upcomingClasses, upcomingCard, upcomingLog, dallasInstant } from './daily-report.mjs';
+import { run, startOfDallasDay, dallasDay, buildReport, salesBySource, salesCard, activeSale, upcomingEvents, eventCard, upcomingClasses, upcomingCard, upcomingLog, dallasInstant } from './daily-report.mjs';
 
 let pass = 0, fail = 0;
 const check = (n, c, d = '') => { if (c) { pass++; console.log(`  ✓ ${n}`); } else { fail++; console.log(`  ✗ ${n} ${d}`); } };
@@ -57,14 +57,13 @@ console.log('\n4. Missing tables do not kill the report');
     if (url.includes('/faculty?')) return { ok: true, json: async () => [{ email: 'tara@quintaand.co', display_name: 'Tara Johnson' }] };
     if (url.includes('waitlist')) return { ok: true, json: async () => [] };
     if (url.includes('class_sessions')) return { ok: true, json: async () => [] };
-    if (url.includes('/enrollments?') || url.includes('/kit_events?')) return { ok: true, json: async () => [] };
-    if (url.includes('/event_rsvps?')) return { ok: false, status: 404, text: async () => 'no such table' };
+    if (url.includes('/enrollments?')) return { ok: true, json: async () => [] };
     throw new Error('unexpected ' + url);
   };
   const r = await run({ fetch: fetchStub, env: { DRY_RUN: '1' }, log: () => {}, now: NOW });
   check('produced a report anyway', !!r.html);
   check('faculty still listed', r.html.includes('Tara Johnson'));
-  check('no RSVP card before its table exists', !r.html.includes('October 21 RSVPs'));
+  check('no past-event cards', !r.html.includes('October 21 RSVPs') && !r.html.includes('Week 2 kit'));
 }
 
 console.log('\n5. Unbookable detection adapts to the column name');
@@ -139,26 +138,6 @@ console.log('\n9. A genuinely quiet day still reads as one');
   check('subject counts zero', /0 signups/.test(r.subject), r.subject);
 }
 
-console.log('\n10. Week 2 kit card');
-{
-  const F = [{ email: 'erika@quintaand.co', name: 'Erika G' }, { email: 'tara@example.com', name: 'Tara J' }, { email: 'nik@example.com', name: 'Nik S' }];
-  const rows = [
-    { faculty_email: 'tara@example.com', action: 'open', item: 'tara', created_at: '2026-10-07T15:00:00Z' },
-    { faculty_email: 'tara@example.com', action: 'download', item: 'tara', created_at: '2026-10-07T15:01:00Z' },
-    { faculty_email: 'tara@example.com', action: 'copy', item: 'tara:answers', created_at: '2026-10-07T15:02:00Z' },
-    { faculty_email: 'erika@quintaand.co', action: 'open', item: 'erika', created_at: '2026-10-07T16:00:00Z' },
-  ];
-  const html = kitCard(rows, F, 'Week 2 kit');
-  check('names who downloaded her Story', /Tara J.*downloaded her Story · 1 copy/.test(html));
-  check('opened without downloading is marked', /Erika G.*no Story download · nothing copied/.test(html));
-  check('names who has not opened it', /Nik S.*not opened yet/.test(html));
-  check('counts the ones not in yet', html.includes("1 teacher hasn&#39;t opened it yet"));
-  check('no table means no card (not "nobody")', kitCard(null, F, 'Week 2 kit') === '');
-  const base = { now: new Date('2026-10-07T23:00:00Z'), posts: {}, faculty: F, signups: [], referrals: [], sessionsToday: [], unbookable: [] };
-  check('appears in the report', buildReport({ ...base, kitRows: rows }).html.includes('Week 2 kit'));
-  check('left out when the table is missing', !buildReport(base).html.includes('Week 2 kit'));
-}
-
 console.log('\n11. Sales by source');
 {
   const rows = [
@@ -186,23 +165,28 @@ console.log('\n11. Sales by source');
   check('quiet day says so', salesCard([], [], 'x').includes('No sales today'));
 }
 
-console.log('\nOctober 21 RSVPs (event_rsvps)');
+console.log('\n10. Only what is on now or next (sales and events)');
 {
-  const since = '2026-10-19T05:00:00.000Z';
-  const rows = [
-    { name: 'Ana Old', email: 'ana@x.com', marketing_ok: false, ref: null, created_at: '2026-10-18T15:00:00Z' },
-    { name: 'Bea New', email: 'bea@x.com', marketing_ok: true, ref: 'tara', created_at: '2026-10-19T15:00:00Z' },
-    { name: '<b>Cy</b>', email: 'cy@x.com', marketing_ok: false, ref: 'tara', created_at: '2026-10-19T16:00:00Z' },
-  ];
-  const html = rsvpCard(rows, since);
-  check('counts today apart from all time', /Today<\/strong>[\s\S]*?<strong>2<\/strong>/.test(html) && /All RSVPs so far[\s\S]*?>3</.test(html));
-  check('counts who said yes to promotional email', /promotional email[\s\S]*?>1</.test(html));
-  check("lists today's names, not yesterday's", html.includes('Bea New') && !html.includes('Ana Old'));
-  check('marks the email opt-in', html.includes('emails ok'));
-  check('credits the teacher', /From teacher links[\s\S]*tara[\s\S]*?>2</.test(html));
-  check('escapes names', !html.includes('<b>Cy</b>'));
-  check('quiet so far says so', rsvpCard([], since).includes('No RSVPs yet'));
-  check('missing table leaves the card out', rsvpCard(null, since) === '');
+  // A sale's running total shows from its first day through the morning after its last.
+  const S = [{ label: 'Test sale', start: '2026-11-30T06:00:00Z', end: '2026-12-07T06:00:00Z' }];
+  check('no sale before it starts', activeSale(new Date('2026-11-29T20:00:00Z'), S) === null);
+  check('on during the sale', activeSale(new Date('2026-12-02T20:00:00Z'), S)?.label === 'Test sale');
+  check('still on the day after the last day', activeSale(new Date('2026-12-07T20:00:00Z'), S) !== null);
+  check('gone two days later', activeSale(new Date('2026-12-08T07:00:00Z'), S) === null);
+  const rows = [{ order_ref: 'cs_X', amount_cents: 8415 }];
+  check('no sale on: no running total', !salesCard(rows, rows, null).includes('so far'));
+  check('sale on: running total shown', salesCard(rows, rows, 'Test sale').includes('Test sale · 1 sale · $84.15'));
+  // Events show until their day, then drop off.
+  const E = [{ name: 'Day', day: '2026-12-15', seats: 20, classes: [{ slug: 'a', name: 'A' }, { slug: 'b', name: 'B' }] }];
+  check('event shows before its day', upcomingEvents('2026-12-01', E).length === 1);
+  check('and on the day', upcomingEvents('2026-12-15', E).length === 1);
+  check('gone after', upcomingEvents('2026-12-16', E).length === 0);
+  const html = eventCard(E[0], [{ class_slug: 'a', attending: 'online' }, { class_slug: 'a', attending: 'in-person' }]);
+  check('counts seats per class', /A[\s\S]*?<strong>2<\/strong> of 20 · 1 online/.test(html));
+  check('an empty class shows 0', /B[\s\S]*?<strong>0<\/strong> of 20/.test(html));
+  check('unreadable ledger is not "no one booked"', eventCard(E[0], null).includes('NOT'));
+  const full = eventCard(E[0], Array.from({ length: 20 }, () => ({ class_slug: 'a' })));
+  check('a full class says so', full.includes('full'));
 }
 
 console.log('\n12. Upcoming classes: instructor, headcount, the 48-hour cancel-by');
