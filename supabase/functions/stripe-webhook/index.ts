@@ -225,7 +225,8 @@ const BBB_CLASS: Record<string, { name: string; when: string; from: string; to: 
   "year-end-tax":  { name: "Year-End Tax Readiness", when: "1:30 to 3:00 PM",
     from: "20261215T193000Z", to: "20261215T210000Z", teacher: "Guadalupe Barraza, CPA" },
 };
-const BBB_WHERE = "kiln coworking, Preston Hollow, Dallas";
+// Street address from Erika, 29 Nov. Also the Google Calendar location, so it drops a map pin.
+const BBB_WHERE = "kiln Preston Hollow, 9850 N Central Expy #230, Dallas, TX 75231";
 // Same fallback cal-instructor-notify keeps for the one class with no portal dates.
 const TEACHER_FALLBACK: Record<string, { instructor_email: string; instructor_name: string }> = {
   "year-end-tax": { instructor_email: "lupe@gbarrazacpa.com", instructor_name: "Guadalupe Barraza" },
@@ -250,7 +251,7 @@ function calLink(c: { name: string; from: string; to: string }, online: boolean)
     action: "TEMPLATE",
     text: `${c.name} — Books Before Bubbly (Quinta & Co.)`,
     dates: `${c.from}/${c.to}`,
-    details: online ? "Live online. Your teacher emails you the video link before class."
+    details: online ? "Live online on Zoom. Your teacher emails you the Zoom link on Monday, December 14."
                     : "Books Before Bubbly at kiln Preston Hollow. Bring your laptop.",
     location: online ? "Online" : BBB_WHERE,
   });
@@ -333,7 +334,7 @@ async function bbbBooked(o: {
     return `- ${c.name}, ${c.when}, with ${c.teacher}`;
   }).join("\n");
   const where = o.online
-    ? `<p style="margin:0 0 16px"><strong>You're joining online.</strong> Your teacher will email you the video link before class.</p>`
+    ? `<p style="margin:0 0 16px"><strong>You're joining online.</strong> Your teacher will email you the Zoom link the day before, on Monday, December 14.</p>`
     : `<p style="margin:0 0 16px"><strong>Where:</strong> ${esc(BBB_WHERE)}. Bring your laptop, and the bubbly is on us after.</p>`;
   const okStudent = await mail([o.email], "You're in: Books Before Bubbly, Tuesday, December 15",
     wrapB(`<p style="margin:0 0 16px">Hi ${esc(o.first)},</p>
@@ -343,13 +344,15 @@ async function bbbBooked(o: {
       <p style="margin:0 0 16px;font-size:14px;color:#5A5E55">Need to change something? Just reply to this email.
         <a href="https://quintaand.co/policies.html" style="color:#5A5E55">Our policies</a>.</p>`),
     `Hi ${o.first},\n\nThank you. You're booked for Books Before Bubbly on Tuesday, December 15 (all times are Dallas time, Central):\n\n${listText}\n\n`
-      + (o.online ? "You're joining online. Your teacher will email you the video link before class.\n"
+      + (o.online ? "You're joining online. Your teacher will email you the Zoom link the day before, on Monday, December 14.\n"
                   : `Where: ${BBB_WHERE}. Bring your laptop.\n`)
       + `\nNeed to change something? Just reply to this email.\n\nQuinta & Co.\n`,
     { bcc: o.email === BCC ? undefined : [BCC], reply_to: BCC });
 
   /* Each teacher, once per new booking (a retried webhook doesn't repeat
-     it). Reply-to is the student, so an online student's link is one reply.
+     it). Erika's plan (29 Nov): each teacher sends ONE Zoom link to all her
+     online students on Mon 14 Dec, from the list tools/bbb-roster.mjs emails
+     her that morning. Reply-to is still the student, for questions.
      A test purchase with Erika's own address goes to Erika only, marked. */
   if (fresh) {
     const isTest = TEST_BUYERS.includes(o.email);
@@ -360,7 +363,7 @@ async function bbbBooked(o: {
       const hi = (t?.instructor_name || "").split(" ")[0] || "there";
       const join = o.online
         ? `<p style="margin:0 0 16px;padding:12px 14px;background:#EEF2EC;border-left:3px solid #4F6B5C"><strong>She's joining online.</strong>
-             Reply to this email with your video link — the reply goes straight to her.</p>`
+             On Monday, December 14, please send your Zoom link to all your online students. We'll email you the full list that morning.</p>`
         : `<p style="margin:0 0 16px"><strong>Joining:</strong> in person at kiln</p>`;
       await mail([to], `${isTest ? "[TEST] " : ""}New booking${o.online ? " (online)" : ""} — ${c.name}, Books Before Bubbly, Tue Dec 15`,
         wrapB(`${isTest ? `<p style="margin:0 0 16px;padding:12px 14px;background:#FFF6E0;border-left:3px solid #CAA871"><strong>Test purchase</strong>, sent to you only. Would have gone to ${esc(t?.instructor_email || "nobody found")}.</p>` : ""}
@@ -370,7 +373,7 @@ async function bbbBooked(o: {
           <p style="margin:0 0 6px"><strong>When:</strong> Tuesday, December 15, ${esc(c.when)} (Dallas time)</p>
           <p style="margin:0 0 16px"><strong>Her email:</strong> ${esc(o.email)}</p>`),
         `Hi ${hi},\n\n${o.name || o.email} just booked ${c.name} at Books Before Bubbly.\n`
-          + (o.online ? "SHE'S JOINING ONLINE - reply with your video link.\n" : "Joining: in person at kiln\n")
+          + (o.online ? "SHE'S JOINING ONLINE - on Monday, Dec 14, send your Zoom link to all your online students (we'll email you the full list that morning).\n" : "Joining: in person at kiln\n")
           + `When: Tuesday, December 15, ${c.when}\nHer email: ${o.email}\n`,
         { reply_to: o.email, cc: to === BCC ? undefined : [BCC] });
     }

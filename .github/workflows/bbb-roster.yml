@@ -1,0 +1,81 @@
+# Books Before Bubbly class lists to each teacher (tools/bbb-roster.mjs).
+#
+# Two sends, each exactly once (Dallas time, CST is UTC-6 in December):
+#   first - Monday 14 Dec, morning: booked so far + the online students'
+#           emails to paste into ONE Zoom-link email (Erika's plan, 29 Nov)
+#   final - Tuesday 15 Dec, early morning, after sales close at midnight:
+#           the complete list, with late online bookings called out
+#
+# GitHub drops and delays scheduled runs, so each send gets several tries.
+# The first try that works commits tools/state/bbb-roster-<phase>.sent and
+# every later try does nothing. The script checks the Dallas date itself.
+#
+# SEND IT BY HAND: Actions tab -> "Books Before Bubbly class lists" -> Run
+# workflow, pick first or final. Tick "dry run" to see who would get what.
+#
+# SECRETS: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY (same as the daily report).
+#
+# Delete this and the script after 15 December 2026.
+
+name: Books Before Bubbly class lists
+
+on:
+  schedule:
+    # Dec 14, about 7:23am / 9:23am / 11:23am / 1:23pm Dallas
+    - cron: "23 13,15,17,19 14 12 *"
+    # Dec 15, about 12:41am / 2:41am / 4:41am / 6:41am Dallas
+    - cron: "41 6,8,10,12 15 12 *"
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "Which list"
+        type: choice
+        options: [first, final]
+        default: first
+      dry_run:
+        description: "Only show who would get what"
+        type: boolean
+        default: false
+
+concurrency:
+  group: bbb-roster
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # to commit the "already sent" marker
+
+jobs:
+  roster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Check the logic still holds
+        run: node tools/bbb-roster.test.mjs
+
+      - name: Send the lists
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ARGS="--phase ${{ inputs.phase }}"
+            if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          fi
+          node tools/bbb-roster.mjs $ARGS
+
+      - name: Remember it was sent
+        run: |
+          if [ -n "$(git status --porcelain tools/state)" ]; then
+            git config user.name "Quinta class lists"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tools/state
+            git commit -m "Books Before Bubbly class lists sent"
+            git pull --rebase --autostash
+            git push
+          fi
