@@ -530,9 +530,15 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
   (function(){
     var cue = document.querySelector('.scroll-cue');
     if(!cue) return;
+    /* One arrow at a time (29 Nov, Erika): while the banner's arrow is on
+       screen, the corner one stays hidden; once she scrolls past the banner,
+       the corner arrow takes over and follows her down the page. */
+    var bannerArrow = document.querySelector('.banner-arrow');
     function update(){
       var reached = (window.innerHeight + window.scrollY) > (document.documentElement.scrollHeight - 220);
-      cue.classList.toggle('hide', reached);
+      var r = bannerArrow ? bannerArrow.getBoundingClientRect() : null;
+      var bannerShowing = !!r && r.bottom > 0 && r.top < window.innerHeight;
+      cue.classList.toggle('hide', reached || bannerShowing);
     }
     cue.addEventListener('click', function(){
       window.scrollBy({ top: Math.round(window.innerHeight * 0.85), behavior: 'smooth' });
