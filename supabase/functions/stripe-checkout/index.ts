@@ -281,17 +281,25 @@ serve(async (req) => {
     /* PAID YET? Asked by js/meta.js when Stripe sends her back, so the browser
        tells Meta "Purchase" only for money that has actually arrived. A bank
        payment comes back unpaid; the server reports it when it clears
-       (stripe-webhook). Answers yes/no and nothing else, and only for a real
-       Checkout session id, which can't be guessed. */
+       (stripe-webhook). Also gives the amount actually paid and any code
+       typed in Stripe's box, so Google Analytics records $84.15 rather than
+       the $99 list price. Only for a real Checkout session id, which can't be
+       guessed. */
     if (body?.status !== undefined) {
       const sid = String(body.status || "");
       if (!/^cs_(live|test)_[A-Za-z0-9]+$/.test(sid)) return json({ paid: false });
-      const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sid}`, {
+      const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sid}?expand[]=discounts.promotion_code`, {
         headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}` },
       });
       if (!r.ok) return json({ paid: false });
       const s = await r.json();
-      return json({ paid: s.payment_status === "paid" });
+      const pc = s?.discounts?.[0]?.promotion_code;
+      return json({
+        paid: s.payment_status === "paid",
+        amount: typeof s.amount_total === "number" ? s.amount_total / 100 : null,
+        discount: typeof s?.total_details?.amount_discount === "number" ? s.total_details.amount_discount / 100 : 0,
+        code: (pc && typeof pc === "object" ? pc.code : null) || s?.metadata?.code || null,
+      });
     }
 
     const offer = String(body?.offer || "");

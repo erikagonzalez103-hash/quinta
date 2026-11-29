@@ -616,17 +616,35 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);
     host.insertBefore(box, host.firstChild);
     try { window.scrollTo(0, 0); } catch (e) {}
     if (sid) {
-      try {
-        var seen = localStorage.getItem("qc_ga_purchased_" + sid) === "1";
-        if (!seen) {
+      /* The real amount, from Stripe: a code typed in Stripe's box (e.g.
+         HERDALLAS15) means she paid less than the list price we stored.
+         If Stripe can't be asked, fall back to the list price. */
+      var sendPurchase = function (paid) {
+        try {
+          if (localStorage.getItem("qc_ga_purchased_" + sid) === "1") return;
           var cart = JSON.parse(sessionStorage.getItem("qc_bbb_cart") || "null");
           var ev = { transaction_id: sid, currency: "USD" };
           if (cart) { ev.value = cart.value; ev.items = cart.items; }
+          if (paid && typeof paid.amount === "number") {
+            ev.value = paid.amount;
+            if (paid.code) ev.coupon = paid.code;
+            if (ev.items && ev.items.length === 1 && paid.discount > 0) {
+              var one = ev.items[0];
+              ev.items = [{ item_id: one.item_id, item_name: one.item_name, item_category: one.item_category,
+                quantity: 1, price: paid.amount, discount: paid.discount, coupon: paid.code || undefined }];
+            }
+          }
           track("purchase", ev);
           localStorage.setItem("qc_ga_purchased_" + sid, "1");
           sessionStorage.removeItem("qc_bbb_cart");
-        }
-      } catch (e) {}
+        } catch (e) {}
+      };
+      try {
+        fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: sid }) })
+          .then(function (r) { return r.json(); })
+          .then(sendPurchase, function () { sendPurchase(null); });
+      } catch (e) { sendPurchase(null); }
       document.addEventListener("DOMContentLoaded", function () {
         if (window.QuintaMeta) QuintaMeta.purchased(sid);
       });
