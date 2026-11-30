@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#FAFAF6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400;1,6..96,500&family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=7">
 <style>
 /* The slide is drawn on a canvas at 1920x1080 so what you download is
    exactly what you see, and drops straight into any deck. */
@@ -154,13 +154,13 @@
 
     var maxw = W - 660 - 240;
     var size = 104;
-    var lines = wrap(name, '500 ' + size + 'px Fraunces, Georgia, serif', maxw);
+    var lines = wrap(name, '500 ' + size + 'px "Bodoni Moda", Georgia, serif', maxw);
     while (lines.length > 3 && size > 54) {
       size -= 6;
-      lines = wrap(name, '500 ' + size + 'px Fraunces, Georgia, serif', maxw);
+      lines = wrap(name, '500 ' + size + 'px "Bodoni Moda", Georgia, serif', maxw);
     }
     cx.fillStyle = MOSS;
-    cx.font = '500 ' + size + 'px Fraunces, Georgia, serif';
+    cx.font = '500 ' + size + 'px "Bodoni Moda", Georgia, serif';
     var ty = 420 - (lines.length - 1) * size * 0.58;
     for (var i = 0; i < lines.length; i++) { cx.fillText(lines[i], 120, ty + i * size * 1.14); }
 
@@ -179,11 +179,11 @@
     qrOn(qx, qy, qs, url);
 
     cx.fillStyle = MOSS;
-    cx.font = '500 46px Fraunces, Georgia, serif';
+    cx.font = '500 46px "Bodoni Moda", Georgia, serif';
     cx.textAlign = "center";
     cx.fillText("Scan to sign in", W - 330, qy + qs + 108);
     cx.fillStyle = INK;
-    cx.font = '400 31px Fraunces, Georgia, serif';
+    cx.font = '400 31px Jost, Arial, sans-serif';
     cx.fillText("Point your phone camera at the code.", W - 330, qy + qs + 168);
     cx.fillText("Type your name. That's it.", W - 330, qy + qs + 212);
     cx.fillStyle = SAGE;
@@ -199,10 +199,10 @@
     cx.fillText("FOLLOW ALONG", 120, 880);
     cx.letterSpacing = "0px";
     cx.fillStyle = MOSS;
-    cx.font = '500 46px Fraunces, Georgia, serif';
+    cx.font = '500 46px "Bodoni Moda", Georgia, serif';
     cx.fillText("@quintapractice", 120, 944);
     cx.fillStyle = INK;
-    cx.font = '400 30px Fraunces, Georgia, serif';
+    cx.font = '400 30px Jost, Arial, sans-serif';
     cx.fillText("on Instagram · Quinta & Co. on LinkedIn", 120, 992);
   }
 
@@ -216,15 +216,18 @@
           "on its own after the class. Download it for your deck, or press Present full screen. " +
           "Say the follow line out loud while they're scanning; a slide asks quietly, you asking works.");
     };
-    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(go).catch(go); }
+    /* A canvas doesn't ask for fonts, so load the two it draws with first. */
+    if (document.fonts && document.fonts.load) {
+      Promise.all([document.fonts.load('500 46px "Bodoni Moda"'), document.fonts.load('400 30px Jost')]).then(go, go);
+    }
     else { go(); }
   }
 
   function fail(msg) {
     cx.fillStyle = CREAM; cx.fillRect(0, 0, 1920, 1080);
-    cx.fillStyle = MOSS; cx.font = '500 64px Fraunces, Georgia, serif';
+    cx.fillStyle = MOSS; cx.font = '500 64px "Bodoni Moda", Georgia, serif';
     cx.fillText("Couldn't build that slide", 120, 520);
-    cx.fillStyle = "#2B3A33"; cx.font = '400 34px Fraunces, Georgia, serif';
+    cx.fillStyle = "#2B3A33"; cx.font = '400 34px Jost, Arial, sans-serif';
     cx.fillText(msg, 120, 600);
     say(msg);
   }

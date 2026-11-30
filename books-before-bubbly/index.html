@@ -21,7 +21,7 @@
 <meta name="twitter:image" content="https://quintaand.co/images/og-books-before-bubbly.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400;1,6..96,500&family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <!-- BOOKS BEFORE BUBBLY - Tuesday 15 Dec 2026 (handoff from Erika, 12 Nov).
      Since 26 Nov, booking is on Stripe through the stripe-checkout function
      (offer "bbb", see the BOOKING script below); stripe-webhook books the seats
@@ -32,7 +32,7 @@
      booked by hand on 29 Nov; year-end-tax-bbb-redeem stays open only so the
      link in her email still works. Short link: quintaand.co/go/bubbly. -->
 <style>
-  /* Landing page — Quinta editorial: cream + forest, Cinzel labels, Fraunces voice. Single deliberate light world. */
+  /* Landing page — Quinta editorial: cream + forest, Cinzel labels, Bodoni Moda headlines, Jost body (Ed. 02 fonts since 30 Nov 2026). Single deliberate light world. */
   :root {
     color-scheme: light;
     --cream: #FAF8F1;
@@ -51,7 +51,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--cream); color: var(--body);
-    font-family: "Fraunces", Georgia, serif; font-size: 17px; line-height: 1.55;
+    font-family: "Jost","Helvetica Neue",Arial,sans-serif; font-size: 17px; line-height: 1.55;
     -webkit-font-smoothing: antialiased; }
   img { max-width: 100%; display: block; }
 
@@ -147,10 +147,12 @@
   .eyebrow { font-family: "Cinzel", Georgia, serif; text-transform: uppercase;
     letter-spacing: 0.3em; font-size: 0.72rem; font-weight: 600; color: var(--sage-deep); }
   .band-forest .eyebrow { color: #A9C2B2; }
-  h1, h2, h3 { font-family: "Fraunces", Georgia, serif; color: var(--heading);
+  h1, h2, h3 { font-family: "Bodoni Moda",Didot,Georgia,serif; color: var(--heading);
     font-weight: 500; text-wrap: balance; margin: 0; }
   .band-forest h2, .band-forest h3 { color: var(--cream); }
   em { color: var(--sage-deep); font-style: italic; font-weight: 400; }
+  /* Short italic lines are the brand's signature beat: Bodoni Moda Italic. */
+  em, .payoff, .card .who, .bundle .contents, .bundles-note, .o-bundle, .fac .tag { font-family: "Bodoni Moda",Didot,Georgia,serif; }
   .band-forest em { color: #C9DBCF; }
 
   /* ---- hero ---- */
@@ -163,7 +165,7 @@
     gap: 0.4rem 1rem; margin-top: 1.4rem;
     font-family: "Cinzel", Georgia, serif; text-transform: uppercase;
     letter-spacing: 0.14em; font-size: 0.82rem; font-weight: 600; color: var(--forest); }
-  .meta .v { font-family: "Fraunces", Georgia, serif; font-style: italic;
+  .meta .v { font-family: "Bodoni Moda",Didot,Georgia,serif; font-style: italic;
     text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.98rem; color: var(--moss); }
   .meta .sep { color: var(--gold); }
   /* Phones: one item per line, so a dot never dangles at the end of a line. */

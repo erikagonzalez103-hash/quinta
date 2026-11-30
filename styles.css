@@ -8,17 +8,19 @@
 :root{
   --cream:#FAFAF6;--sage:#6E8B7A;--sage-deep:#4F6B5C;--moss:#3D544A;--ink:#2B3A33;
   --line:rgba(78,107,92,.22);
-  --display:"Fraunces",Georgia,serif;--label:"Cinzel",Georgia,serif;
+  --display:"Bodoni Moda",Didot,Georgia,serif;--label:"Cinzel",Georgia,serif;
+  --text:"Jost","Helvetica Neue",Arial,sans-serif; /* Ed. 02 (30 Nov 2026): Bodoni Moda headlines + signature italics, Jost body, Cinzel labels */
   --edge:24px; /* the ONE side-padding token — every full-width block uses it */
 }
 @media(max-width:759px){:root{--edge:28px}} /* phones get more breathing room */
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--cream);color:var(--ink);font-family:var(--display);font-size:18px;line-height:1.65;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:var(--cream);color:var(--ink);font-family:var(--text);font-size:18px;line-height:1.65;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 var(--edge)}
 .label{font-family:var(--label);text-transform:uppercase;letter-spacing:.2em;font-weight:500;font-size:12px;color:var(--sage-deep)}
 a{color:inherit}
-em{font-style:italic;color:var(--moss)}
+h1,h2,h3,h4{font-family:var(--display)}
+em{font-style:italic;color:var(--moss);font-family:var(--display)} /* short italic phrases = the signature beat */
 
 header{position:sticky;top:0;z-index:20;background:rgba(250,250,246,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;justify-content:space-between;padding:14px var(--edge);max-width:1080px;margin:0 auto}
@@ -142,7 +144,7 @@ nav.top a:hover{color:var(--moss)}
 .cls{display:grid;grid-template-columns:1fr;gap:3px;padding:18px 0;border-bottom:1px solid var(--line)}
 .cls-name{font-family:var(--label);text-transform:uppercase;letter-spacing:.1em;font-size:12.5px;font-weight:600;color:var(--moss)}
 .cls-desc{font-size:16.5px;line-height:1.6;color:var(--ink)}
-.deeper{font-size:16px;color:var(--sage-deep);margin-top:20px;font-style:italic}
+.deeper{font-family:var(--display);font-size:16px;color:var(--sage-deep);margin-top:20px;font-style:italic}
 .track .btn{margin-top:28px}
 
 /* ====== FAQ (SEO + answer-engine friendly) ====== */
@@ -571,8 +573,8 @@ a.cls:hover .cls-name{color:var(--sage-deep)}
 .post-body a{color:var(--sage-deep)}
 .post-body ul,.post-body ol{margin:0 0 18px 22px}
 .post-body li{font-size:17px;line-height:1.75;margin-bottom:8px;color:var(--ink)}
-.post-body blockquote{border-left:2px solid var(--sage);padding-left:16px;font-style:italic;color:var(--moss);margin:20px 0}
-.post-body em{font-style:italic;color:var(--moss)}
+.post-body blockquote{font-family:var(--display);border-left:2px solid var(--sage);padding-left:16px;font-style:italic;color:var(--moss);margin:20px 0}
+.post-body em{font-family:var(--display);font-style:italic;color:var(--moss)}
 /* Sources / citations list — smaller, muted, hanging indent */
 .post-sources{list-style:none;margin:14px 0 0;padding-top:18px;border-top:1px solid var(--line)}
 .post-sources li{font-size:14px;line-height:1.6;color:#6c756f;margin-bottom:12px;padding-left:18px;text-indent:-18px}
