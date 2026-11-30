@@ -17,8 +17,10 @@ TO MAKE CARDS FOR A NEW POST
    thing you want centred sits in the original photo, 0 to 1.
    (0.5, 0.5) is dead centre. Lower the second number to move up.
 
-Needs Pillow (py -m pip install pillow) and the Fraunces + Cinzel
-fonts installed on this machine.
+Needs Pillow (py -m pip install pillow) and the brand fonts installed on
+this machine: Bodoni Moda (headline, italic subline) and Cinzel (wordmark).
+Since 30 Nov 2026 these follow Brand Guidelines Ed. 02, the same as the
+website. Cards made before then used Fraunces and were left as they are.
 """
 
 import os
@@ -64,10 +66,12 @@ HEAD_LANDSCAPE = 0.040
 
 
 def _fonts():
-    """Fraunces + Cinzel, wherever Windows put them."""
+    """Bodoni Moda + Cinzel, wherever Windows put them. Bodoni Moda comes
+    from Google Fonts as one "variable" file per style (every weight in one
+    file); load() below picks the weight."""
     roots = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts"),
              os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")]
-    want = ("Fraunces-Display.ttf", "Fraunces-Display-Italic.ttf", "Cinzel-Regular.ttf")
+    want = ("BodoniModa-Variable.ttf", "BodoniModa-Italic-Variable.ttf", "Cinzel-Regular.ttf")
     found = []
     for name in want:
         for r in roots:
@@ -80,7 +84,27 @@ def _fonts():
     return found
 
 
-F_DISP, F_ITAL, F_CINZ = _fonts()
+_DISP, _ITAL, F_CINZ = _fonts()
+# (font file, weight, optical size). Bodoni Moda's optical size runs 6 to 96:
+# at "display" sizes its hairlines get so fine that the A's crossbar and the
+# thin side of the W vanish once a card is a thumbnail in a feed (tested
+# 30 Nov). 18 keeps the Bodoni contrast but holds up small.
+F_DISP = (_DISP, 500, 18)   # headline: Bodoni Moda Medium, like the website's headlines
+F_ITAL = (_ITAL, 400, 12)   # subline: Bodoni Moda Italic, the brand's signature beat
+
+
+def load(spec, size):
+    """A font at this size. spec is a file path, or (variable font, weight,
+    optical size) - then those are set on the font."""
+    if isinstance(spec, str):
+        return ImageFont.truetype(spec, int(size))
+    path, weight, opsz = spec
+    f = ImageFont.truetype(path, int(size))
+    try:
+        f.set_variation_by_axes([weight, opsz])   # Bodoni Moda axes: weight, optical size
+    except Exception:
+        pass                                      # older Pillow: falls back to Regular
+    return f
 
 
 # ---------------------------------------------------------------------------
@@ -123,12 +147,12 @@ def balanced(draw, text, font, maxw):
 def fit(draw, text, path, maxw, start, maxlines, minsize):
     size = int(start)
     while size > minsize:
-        f = ImageFont.truetype(path, size)
+        f = load(path, size)
         ls = balanced(draw, text, f, maxw)
         if len(ls) <= maxlines and all(draw.textlength(l, font=f) <= maxw for l in ls):
             return f, ls
         size -= 2
-    f = ImageFont.truetype(path, int(minsize))
+    f = load(path, minsize)
     return f, balanced(draw, text, f, maxw)
 
 

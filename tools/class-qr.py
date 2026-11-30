@@ -60,11 +60,20 @@ FONTS = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows"
          os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")]
 
 
-def font(name, size):
+def font(name, size, axes=None):
+    """axes: for a variable font (Bodoni Moda, Jost - Brand Guidelines Ed. 02,
+    since 30 Nov 2026), the weight [and optical size] to use."""
     for r in FONTS:
         p = os.path.join(r, name)
         if os.path.exists(p):
-            return ImageFont.truetype(p, size)
+            f = ImageFont.truetype(p, size)
+            if axes:
+                try:
+                    f.set_variation_by_axes(axes)
+                except Exception:
+                    pass                       # older Pillow: the font's Regular
+            return f
+    print("  (font %s not installed - using a plain fallback)" % name)
     return ImageFont.load_default()
 
 
@@ -130,9 +139,11 @@ def card(path, title, when, url):
     M = 90
 
     f_eyebrow = font("Cinzel-Regular.ttf", 26)
-    f_title = font("Fraunces-Display.ttf", 74)
+    # Bodoni Moda Medium at optical size 18: the display setting's hairlines
+    # are too fine for print and small screens (same as tools/blog-card.py).
+    f_title = font("BodoniModa-Variable.ttf", 74, [500, 18])
     f_when = font("Cinzel-Regular.ttf", 30)
-    f_step = font("Fraunces-Regular.ttf", 34)
+    f_step = font("Jost-Variable.ttf", 34, [400])
     f_foot = font("Cinzel-Regular.ttf", 23)
 
     y = M
@@ -140,7 +151,7 @@ def card(path, title, when, url):
 
     for line in wrap(d, title, f_title, W - M * 2)[:3]:
         d.text((M, y), line, font=f_title, fill=MOSS); y += 84
-    y += 8
+    y += 16                        # Bodoni Moda sits lower than Fraunces did
     d.text((M, y), when, font=f_when, fill=SAGE); y += 62
 
     d.line([(M, y), (W - M, y)], fill=(200, 210, 203), width=2); y += 54
