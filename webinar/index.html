@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free live webinar | Quinta &amp; Co.</title>
+<!-- One page serves every webinar: /webinar/?w=<slug>. The details come from
+     the webinars table in Supabase. Not indexed - people arrive from links we
+     share, and a search result for "test" would be worse than none. -->
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FAFAF6">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400;1,6..96,500&family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=7">
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "4d1040aa058d40038ba0cf67b562c42e"}'></script><!-- End Cloudflare Web Analytics -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-QM9XPPN7XC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-QM9XPPN7XC');
+</script>
+<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window,document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1179541285251913');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1179541285251913&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel -->
+<style>
+.wb{padding-top:clamp(48px,8vw,84px);padding-bottom:100px;max-width:640px}
+.wb .eyebrow{font-family:var(--label);text-transform:uppercase;letter-spacing:.2em;font-size:12px;font-weight:600;color:var(--sage-deep)}
+.wb h1{font-family:var(--display);font-weight:500;font-size:clamp(36px,7vw,56px);line-height:1.04;letter-spacing:-.02em;color:var(--moss);margin-top:14px}
+.wb .sub{font-family:var(--display);font-style:italic;font-size:clamp(19px,2.6vw,23px);line-height:1.4;color:var(--moss);margin-top:14px}
+.wb .when{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.wb .when div{font-size:16px;line-height:1.45}
+.wb .when strong{display:block;font-family:var(--label);text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:600;color:var(--sage-deep);margin-bottom:2px}
+.wb .when .local{display:block;font-size:14px;color:var(--sage-deep)}
+.wb .desc{font-size:clamp(17px,2.2vw,19px);line-height:1.62;margin-top:26px}
+.wb .learn{margin-top:28px}
+.wb .learn h2{font-family:var(--label);text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:600;color:var(--sage-deep);margin-bottom:12px}
+.wb .learn li{list-style:none;position:relative;padding-left:20px;font-size:17px;line-height:1.55;margin-bottom:10px}
+.wb .learn li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:var(--sage)}
+.wb .host{margin-top:18px;font-size:15.5px;color:var(--ink)}
+.wb .card{background:#fff;border:1px solid var(--line);border-radius:3px;padding:clamp(24px,4vw,34px);margin-top:36px}
+.wb .card h2{font-family:var(--display);font-weight:500;font-size:clamp(24px,4vw,30px);color:var(--moss);line-height:1.15}
+.wb .card .free{font-size:15px;color:var(--sage-deep);margin-top:6px}
+.wb form{margin-top:24px}
+.wb-field{margin-bottom:20px}
+.wb-field label{display:block;font-family:var(--label);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600;color:var(--moss);margin-bottom:8px}
+.wb-field .opt{color:var(--sage-deep);font-weight:400;letter-spacing:.1em}
+.wb-field input{width:100%;padding:14px 16px;font-family:var(--text);font-size:17px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:2px}
+.wb-field input:focus-visible{outline:2px solid var(--sage-deep);outline-offset:2px}
+.wb-field .hint{font-size:13.5px;color:var(--sage-deep);margin-top:6px;line-height:1.45}
+.wb button.btn{width:100%;border:none;font-size:13px;padding:17px 26px}
+.wb button.btn:disabled{opacity:.6;cursor:wait}
+.wb .fine{font-size:13.5px;color:var(--sage-deep);margin-top:14px;line-height:1.5}
+.wb-error{display:none;margin-top:16px;padding:13px 16px;border-left:2px solid #9a4b38;background:rgba(154,75,56,.07);font-size:15.5px;line-height:1.55;color:#7c3c2d;border-radius:3px}
+.wb-error.show{display:block}
+.wb .done{display:none;text-align:center;padding:10px 0}
+.wb .done .tick{width:58px;height:58px;margin:0 auto 20px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;background:var(--cream)}
+.wb .done .tick svg{width:26px;height:26px;color:var(--sage-deep)}
+.wb .done p{font-size:17px;line-height:1.6;margin-top:12px}
+.wb .state{display:none}
+.wb .state.show{display:block}
+.wb .loading{font-family:var(--display);font-style:italic;color:var(--sage-deep);font-size:19px}
+.hp{position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="wordmark" href="/">Quinta &amp; Co.</a>
+  </div>
+</header>
+
+<main class="wrap wb">
+
+  <p class="state show loading" id="stLoading">Finding the webinar…</p>
+
+  <!-- No such webinar, or not published, or the address was mistyped -->
+  <div class="state" id="stMissing">
+    <p class="eyebrow">Quinta &amp; Co.</p>
+    <h1>We couldn't find that webinar</h1>
+    <p class="desc">The link may have a typo, or this one may not be open yet. Email <a href="mailto:hello@quintaand.co">hello@quintaand.co</a> and we'll point you to the right place — or come to <a href="/coffee.html">Coffee with Quinta</a>, which is free every month.</p>
+  </div>
+
+  <!-- The webinar itself -->
+  <div class="state" id="stWebinar">
+    <p class="eyebrow">Free live webinar</p>
+    <h1 id="wTitle"></h1>
+    <p class="sub" id="wSub" hidden></p>
+
+    <div class="when">
+      <div><strong>When</strong><span id="wWhen"></span><span class="local" id="wLocal"></span></div>
+      <div><strong>How long</strong><span id="wLen"></span></div>
+      <div><strong>Where</strong>Online — link by email</div>
+    </div>
+
+    <p class="desc" id="wDesc" hidden></p>
+
+    <div class="learn" id="wLearnBox" hidden>
+      <h2>What you'll leave with</h2>
+      <ul id="wLearn"></ul>
+    </div>
+
+    <p class="host" id="wHost"></p>
+
+    <div class="card" id="card">
+      <div id="formBox">
+        <h2 id="cardTitle">Save your seat</h2>
+        <p class="free">Free. Can't make it live? Register anyway and you'll get the replay.</p>
+
+        <form id="wbForm" novalidate>
+          <div class="wb-field">
+            <label for="wbName">Your name</label>
+            <input type="text" id="wbName" name="name" autocomplete="name" required maxlength="120" placeholder="First name is plenty">
+          </div>
+          <div class="wb-field">
+            <label for="wbEmail">Email</label>
+            <input type="email" id="wbEmail" name="email" autocomplete="email" required maxlength="200" placeholder="you@example.com">
+            <p class="hint">Your confirmation, the join link and the replay go here.</p>
+          </div>
+          <div class="wb-field">
+            <label for="wbPhone">Mobile <span class="opt">· optional</span></label>
+            <input type="tel" id="wbPhone" name="phone" autocomplete="tel" maxlength="30" placeholder="(214) 555-0123">
+          </div>
+
+          <!-- Bot trap: humans never see it. Named so no autofill touches it
+               (see the long note in waitlist.html for why that matters). -->
+          <div class="hp" aria-hidden="true">
+            <label for="wbNoteExtra">Leave this field empty</label>
+            <input type="text" id="wbNoteExtra" name="quinta_note_extra" tabindex="-1"
+                   autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other">
+          </div>
+
+          <button type="submit" class="btn btn-solid" id="wbSubmit">Save my seat</button>
+          <p class="wb-error" id="wbError" role="alert"></p>
+          <p class="fine">We'll email you about this webinar: a confirmation, two reminders and the replay. Your details are never shared or sold. <a href="/privacy.html">Privacy</a>.</p>
+        </form>
+      </div>
+
+      <div class="done" id="doneBox">
+        <div class="tick" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2 id="doneTitle" tabindex="-1">You're registered</h2>
+        <p id="doneMsg">Your confirmation email is on its way. It can take up to half an hour — if it isn't there by then, check your promotions or spam folder.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- The webinar has already happened -->
+  <div class="state" id="stPast">
+    <p class="eyebrow">Free live webinar</p>
+    <h1 id="pTitle"></h1>
+    <p class="desc">This one has already happened. Email <a href="mailto:hello@quintaand.co">hello@quintaand.co</a> if you'd like the replay, or come to <a href="/coffee.html">Coffee with Quinta</a>, which is free every month.</p>
+  </div>
+
+</main>
+
+<!-- supabase-js is self-hosted (pinned 2.110.1), same as the waitlist -->
+<script src="/js/supabase-2.110.1.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var params = new URLSearchParams(location.search);
+  var slug = (params.get("w") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
+  var webinar = null;
+  var sb = null;
+
+  function $(id) { return document.getElementById(id); }
+  function show(id) {
+    ["stLoading", "stMissing", "stWebinar", "stPast"].forEach(function (s) {
+      $(s).classList.toggle("show", s === id);
+    });
+  }
+  function track(name, extra) {
+    try { if (typeof gtag === "function") gtag("event", name, Object.assign({ webinar: slug }, extra || {})); } catch (e) {}
+  }
+
+  /* Times: every webinar runs from Dallas, so the main line is Central.
+     If her own clock is somewhere else, a second line gives her time too. */
+  function fmt(d, tz) {
+    var opts = { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" };
+    if (tz) opts.timeZone = tz;
+    return d.toLocaleString("en-US", opts);
+  }
+  function myZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return ""; }
+  }
+
+  function render(w) {
+    var start = new Date(w.starts_at);
+    $("wTitle").textContent = w.title;
+    $("pTitle").textContent = w.title;
+    document.title = w.title + " | Quinta & Co.";
+    if (w.subtitle) { $("wSub").textContent = w.subtitle; $("wSub").hidden = false; }
+    if (w.description) { $("wDesc").textContent = w.description; $("wDesc").hidden = false; }
+    if (w.learn && w.learn.length) {
+      w.learn.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; $("wLearn").appendChild(li); });
+      $("wLearnBox").hidden = false;
+    }
+    $("wWhen").textContent = fmt(start, "America/Chicago") + " Central";
+    var tz = myZone();
+    if (tz && fmt(start, tz) !== fmt(start, "America/Chicago")) {
+      $("wLocal").textContent = "That's " + fmt(start) + " where you are";
+    }
+    $("wLen").textContent = (w.duration_min || 60) + " minutes";
+    $("wHost").innerHTML = "";
+    $("wHost").appendChild(document.createTextNode("Hosted by "));
+    var b = document.createElement("strong"); b.textContent = w.host; $("wHost").appendChild(b);
+
+    if (start.getTime() <= Date.now()) { show("stPast"); track("webinar_page_past"); return; }
+    show("stWebinar");
+    track("webinar_page_view");
+  }
+
+  function load() {
+    if (!slug || !sb) { show("stMissing"); return; }
+    sb.from("webinars")
+      .select("slug,title,subtitle,description,learn,host,starts_at,duration_min")
+      .eq("slug", slug).maybeSingle()
+      .then(function (r) {
+        if (r.error || !r.data) { show("stMissing"); track("webinar_page_missing"); return; }
+        webinar = r.data;
+        render(webinar);
+      })
+      .catch(function () { show("stMissing"); });
+  }
+
+  function showError(msg) { var e = $("wbError"); e.textContent = msg; e.classList.add("show"); }
+
+  $("wbForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("wbError").classList.remove("show");
+
+    // Bot filled the hidden field: pretend it worked, save nothing.
+    if ($("wbNoteExtra").value) { done("registered"); return; }
+
+    var name = $("wbName").value.trim();
+    var email = $("wbEmail").value.trim();
+    var phone = $("wbPhone").value.trim();
+    if (!name) { showError("Please add your name — first name is plenty."); $("wbName").focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showError("That email doesn't look quite right. Mind checking it?"); $("wbEmail").focus(); return; }
+    if (phone && !/^[0-9+() .-]{7,30}$/.test(phone)) { showError("That phone number doesn't look right. It's optional — you can leave it blank."); $("wbPhone").focus(); return; }
+
+    var btn = $("wbSubmit");
+    btn.disabled = true; btn.textContent = "Saving…";
+
+    sb.rpc("register_for_webinar", {
+      p_slug: slug, p_name: name, p_email: email, p_phone: phone || null,
+      p_src: params.get("src"), p_utm_source: params.get("utm_source"),
+      p_utm_medium: params.get("utm_medium"), p_utm_campaign: params.get("utm_campaign"),
+      p_utm_content: params.get("utm_content")
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      if (r.data === "closed") { show("stPast"); return; }
+      done(r.data);
+    }).catch(function (err) {
+      console.error(err);
+      track("webinar_register_error");
+      btn.disabled = false; btn.textContent = "Save my seat";
+      var msg = err && err.code === "22023" && err.message ? err.message + "." : "Something hiccuped saving that. Please try again — or email hello@quintaand.co and we'll register you by hand.";
+      showError(msg);
+    });
+  });
+
+  function done(result) {
+    $("formBox").style.display = "none";
+    $("doneBox").style.display = "block";
+    if (result === "already") {
+      $("doneTitle").textContent = "You're already registered";
+      $("doneMsg").textContent = "Good news — you were already on the list for this one. Your confirmation went out when you first signed up; check your promotions or spam folder if you can't find it.";
+    } else {
+      track("webinar_register");
+      try { if (typeof fbq === "function") fbq("track", "CompleteRegistration", { content_name: webinar ? webinar.title : slug }); } catch (e) {}
+    }
+    $("doneTitle").focus();
+  }
+
+  // Create the client guarded: if the library failed to load, say so rather than die.
+  try {
+    if (typeof supabase !== "undefined") {
+      sb = supabase.createClient(
+        "https://pmpaslevwimofohirves.supabase.co",
+        "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf"
+      );
+    }
+  } catch (e) { console.error(e); sb = null; }
+  load();
+})();
+</script>
+
+</body>
+</html>

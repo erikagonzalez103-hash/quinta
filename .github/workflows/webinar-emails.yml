@@ -1,0 +1,37 @@
+# Webinar emails — confirmations now; reminders and follow-ups later.
+#
+# Runs tools/webinar-emails.mjs every 15 minutes. Same shape as
+# waitlist-alerts.yml, for the same reason: its history is on the Actions tab,
+# it can be run by hand, and when it fails GitHub emails about the failed run.
+#
+# SECRETS: SUPABASE_SERVICE_ROLE_KEY and RESEND_API_KEY — both already set for
+# the waitlist job, so nothing new to add.
+name: Webinar emails
+
+on:
+  schedule:
+    # Best-effort: GitHub can start scheduled jobs several minutes late.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch: {}       # the "Run workflow" button, for testing
+
+# Two runs at once could both read the same registration before either has
+# recorded it.
+concurrency:
+  group: webinar-emails
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Check the logic still holds
+        run: node tools/webinar-emails.test.mjs
+      - name: Send anything due
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node tools/webinar-emails.mjs
