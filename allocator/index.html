@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revenue Allocator | Quinta &amp; Co.</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400;1,6..96,500&family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=7">
+<!-- ===========================================================================
+     REVENUE ALLOCATOR - Erika only (2 Dec 2026). Hidden: unlinked, noindex.
+
+     Tells Erika how much to move from Relay "Income" into Faculty Payouts,
+     Taxes, Operating, Owner's Pay and Consulting Holding, using Quinta's
+     rules (build brief, 2 Dec 2026). IT NEVER MOVES MONEY. It reads and adds
+     up; every transfer is Erika's to make in Relay.
+
+     Where the numbers come from
+       - Class sales: the enrollments ledger, through admin_sales() - the same
+         sign-in and the same function as /sales. One ledger row = one class
+         one person paid for. A bundle's price sits on its first class's row
+         and the rest show $0; this page groups rows by order and re-spreads
+         the money across the classes by regular price.
+       - Stripe fees: the allocator-stripe function (read only) when it is
+         deployed; otherwise 2.9% + 30c per payment, marked "est."
+       - Everything Erika types (rules, roster, class prices, consulting jobs,
+         faculty payouts, Relay balances, batches done): admin_allocator_get /
+         _save (supabase/sql/2026-12-02-allocator-state.sql). Until that SQL
+         is run they are kept in this browser only.
+
+     ?demo=1 opens it with made-up sample sales and no sign-in, to look around.
+     =========================================================================== -->
+<style>
+body{background:var(--cream,#FAFAF6);font-size:16px}
+.a-wrap{max-width:1180px;margin:0 auto;padding:28px 20px 70px}
+.a-top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.a-h1{font-family:var(--display);font-weight:500;font-size:clamp(2rem,4.4vw,2.8rem);margin:4px 0 4px;color:var(--moss);line-height:1.05}
+.a-sub{margin:0;font-size:15.5px;color:#5A5E55;max-width:60ch;line-height:1.55}
+.a-who{font-size:13px;color:var(--sage-deep)}
+.a-who a{color:var(--sage-deep)}
+.wordmark{font-size:12.5px}
+.wordmark .sprout{width:20px}
+.a-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.a-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:18px 0 14px}
+.a-tabs button{font-family:var(--label);text-transform:uppercase;letter-spacing:.14em;font-size:11.5px;font-weight:600;color:var(--sage-deep);background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px 9px;cursor:pointer}
+.a-tabs button.on{color:var(--moss);border-bottom-color:var(--moss)}
+.a-tabs button:hover{color:var(--moss)}
+.a-h2{font-family:var(--display);font-weight:500;font-size:1.3rem;color:var(--moss);margin:0 0 4px}
+.a-help{font-size:13.5px;color:#5A5E55;margin:0 0 12px;line-height:1.55;max-width:80ch}
+.a-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.a-row label,.a-field{display:block;font-size:12px;font-weight:600;color:var(--moss);letter-spacing:.02em}
+input.a-in,select.a-in{box-sizing:border-box;margin-top:5px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:var(--cream,#FAFAF6);color:var(--ink);width:100%}
+input.a-in.money{text-align:right;max-width:130px}
+input.a-in.pct{text-align:right;max-width:80px}
+input.a-in[type=date]{max-width:160px}
+table input.a-in,table select.a-in{margin-top:0;padding:6px 8px;font-size:13.5px}
+.a-btn{border:1px solid var(--sage-deep);background:var(--sage-deep);color:#fff;border-radius:8px;padding:8px 13px;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.a-btn:hover{background:var(--moss);border-color:var(--moss)}
+.a-btn.ghost{background:transparent;color:var(--sage-deep)}
+.a-btn.ghost:hover{background:#EEF2EC}
+.a-btn.small{padding:5px 9px;font-size:12.5px}
+.a-btn.link{border:0;background:none;color:#8A3B2E;padding:4px;text-decoration:underline}
+.a-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.a-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.a-tile b{display:block;font-family:var(--display);font-weight:500;font-size:1.65rem;color:var(--moss);line-height:1.1}
+.a-tile span{font-size:12.5px;color:var(--sage-deep)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #EEECE4;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sage-deep);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{border-top:2px solid var(--line);font-weight:600;color:var(--moss)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#F4F6F1}
+tr.detail td{background:#F8F9F5;font-size:12.5px}
+.a-scroll{overflow-x:auto}
+.a-muted{color:#8A8E83;font-size:12.5px}
+.a-pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#EEF2EC;color:var(--moss);white-space:nowrap}
+.a-pill.est{background:#F5F2EA;color:#7A6A3E}
+.a-pill.off{background:#F7E9E6;color:#8A3B2E}
+.a-alert{border-radius:10px;padding:11px 14px;margin:0 0 10px;font-size:14px;line-height:1.5;border:1px solid}
+.a-alert.bad{background:#F9EDEA;border-color:#E6C4BC;color:#6E2E23}
+.a-alert.warn{background:#FAF5E8;border-color:#E9DDB8;color:#5E4E22}
+.a-alert.ok{background:#EEF2EC;border-color:#DFE7E0;color:var(--moss)}
+.a-moves{width:100%}
+.a-moves td{padding:11px 8px;font-size:15px}
+.a-moves td.amt{font-family:var(--display);font-size:1.35rem;color:var(--moss);text-align:right;white-space:nowrap}
+.a-moves .arrow{color:var(--sage);padding:0 6px}
+.a-moves .why{display:block;font-size:12.5px;color:#8A8E83;margin-top:2px}
+.a-moves tr.rev td.amt{color:#8A3B2E}
+.a-acct{font-weight:600;color:var(--moss)}
+.a-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.a-note{font-size:12.5px;color:#8A8E83;line-height:1.55;margin-top:10px}
+details.a-how summary{cursor:pointer;font-size:13.5px;color:var(--sage-deep);font-weight:600}
+details.a-how{margin-top:10px}
+.a-how ol,.a-how ul{font-size:13.5px;line-height:1.6;color:#2F332E;padding-left:20px}
+.hide{display:none!important}
+#gate{max-width:440px;margin:60px auto}
+#gate input{width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;margin:10px 0}
+#gate .msg{font-size:14px;margin-top:8px}
+@media print{.a-tabs,#period,.a-btn,#banner{display:none!important}}
+</style>
+</head>
+<body>
+<div class="a-wrap">
+
+  <div id="gate" class="a-card" style="display:none">
+    <span class="wordmark"><svg class="sprout" viewBox="0 0 18 13.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"><path d="M9 8.5 V 13.5"/><path d="M9 8.5 C6.5 7.9 2.8 6 1 1.1 C4 0 7.8 2.9 9 8.5 Z"/><path d="M9 8.5 C11.5 7.9 15.2 6 17 1.1 C14 0 10.2 2.9 9 8.5 Z"/><circle cx="9" cy="3.5" r="0.8" fill="currentColor" stroke="none"/></svg>Quinta &amp; Co.</span>
+    <h1 class="a-h1" style="font-size:1.7rem;margin-top:12px">Revenue Allocator</h1>
+    <p id="gateText" style="font-size:15px;line-height:1.6">Sign in with your Quinta email and we'll send you a link.</p>
+    <form id="gateForm">
+      <input type="email" id="gateEmail" placeholder="erika@quintaand.co" autocomplete="email" required>
+      <button class="a-btn" type="submit">Email me a sign-in link</button>
+      <p class="msg" id="gateMsg" role="status"></p>
+    </form>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="a-top">
+      <div>
+        <span class="wordmark"><svg class="sprout" viewBox="0 0 18 13.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"><path d="M9 8.5 V 13.5"/><path d="M9 8.5 C6.5 7.9 2.8 6 1 1.1 C4 0 7.8 2.9 9 8.5 Z"/><path d="M9 8.5 C11.5 7.9 15.2 6 17 1.1 C14 0 10.2 2.9 9 8.5 Z"/><circle cx="9" cy="3.5" r="0.8" fill="currentColor" stroke="none"/></svg>Quinta &amp; Co.</span>
+        <h1 class="a-h1">Revenue Allocator</h1>
+        <p class="a-sub">How much to move out of Income, and where it goes. This page only reads and adds up. <em>Every transfer is yours to make in Relay.</em></p>
+      </div>
+      <span class="a-who" id="who"></span>
+    </div>
+
+    <div id="banner"></div>
+
+    <nav class="a-tabs" id="tabs">
+      <button type="button" data-tab="move" class="on">Move money</button>
+      <button type="button" data-tab="payments">Payments</button>
+      <button type="button" data-tab="faculty">Faculty</button>
+      <button type="button" data-tab="consulting">Consulting</button>
+      <button type="button" data-tab="balances">Relay balances</button>
+      <button type="button" data-tab="rules">Rules &amp; roster</button>
+    </nav>
+
+    <div class="a-card" id="period">
+      <div class="a-row">
+        <label>Sales from<input class="a-in" type="date" id="pFrom"></label>
+        <label>Through<input class="a-in" type="date" id="pTo"></label>
+        <button class="a-btn ghost small" type="button" data-preset="since">Since my last moves</button>
+        <button class="a-btn ghost small" type="button" data-preset="month">This month</button>
+        <button class="a-btn ghost small" type="button" data-preset="last">Last month</button>
+        <button class="a-btn ghost small" type="button" id="stripeBtn">Get real fees from Stripe</button>
+      </div>
+      <p class="a-note" id="stripeMsg" style="margin-bottom:0"></p>
+    </div>
+
+    <section id="t-move"></section>
+    <section id="t-payments" class="hide"></section>
+    <section id="t-faculty" class="hide"></section>
+    <section id="t-consulting" class="hide"></section>
+    <section id="t-balances" class="hide"></section>
+    <section id="t-rules" class="hide"></section>
+  </div>
+</div>
+
+<script src="../js/supabase-2.110.1.min.js"></script>
+<script src="../classes.js?v=45"></script>
+<script>
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://pmpaslevwimofohirves.supabase.co";
+  var PUBLIC_KEY = "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf";
+  var sb = supabase.createClient(SUPABASE_URL, PUBLIC_KEY);
+  var DEMO = /[?&]demo=1\b/.test(location.search);
+  var LOCAL_KEY = DEMO ? "q_alloc_demo" : "q_alloc_state";
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* =====================================================================
+     DEFAULTS - from the build brief (2 Dec 2026), classes.js and faculty.md.
+     Everything here can be changed on the "Rules & roster" tab; what she
+     changes is saved, and these are only the starting point.
+     ===================================================================== */
+  var DEFAULT_SETTINGS = {
+    taxPct: 30,        // of Quinta's profit, set aside for estimated taxes
+    ownerPct: 50,      // of what's left after tax; the rest goes to Operating
+    stripePct: 2.9,    // fallback card fee when Stripe's real fee isn't known
+    stripeFlat: 30,    // cents, once per charge (not per class in a bundle)
+    floor: 15000,      // cents: least an instructor earns for one class taught
+    stdPct: 50,        // faculty share of the REGULAR price, any seat
+    ownRefPct: 85,     // full-price single seat sold through her own link
+    colRefPct: 35      // full-price single seat a colleague's link sold: to the colleague
+  };
+  /* owner: true -> her classes have no faculty split (like consulting) and her
+     own referral link earns nothing extra; it's all Quinta's anyway. */
+  var DEFAULT_ROSTER = [
+    { id: "erika",     name: "Erika",                  codes: "erika, erika26",          rate: "", link: true, owner: true },
+    { id: "tara",      name: "Tara Johnson",           codes: "tara, tara26",            rate: "", link: true },
+    { id: "stephanie", name: "Stephanie Tatum Wagner", codes: "stephanie, stephanie26",  rate: "", link: true },
+    { id: "nik",       name: "Nik Sallie",             codes: "nik, nik26",              rate: "", link: true },
+    { id: "joshlyn",   name: "Joshlyn Ross",           codes: "joshlyn, joshlyn26",      rate: "", link: true },
+    { id: "robin",     name: "Robin Frazier",          codes: "robin, robin26",          rate: "", link: true },
+    { id: "lupe",      name: "Lupe Barraza",           codes: "lupe, lupe26, guadalupe", rate: "", link: true }
+  ];
+  /* Classes the ledger can hold that classes.js doesn't list. */
+  var EXTRA_CLASSES = { "year-end-tax": { name: "Year-End Tax Readiness (Books & Bubbly)", price: 9900, teacher: "lupe" } };
+
+  var ACCTS = { income: "Income", faculty: "Faculty Payouts", taxes: "Taxes", operating: "Operating", owner: "Owner's Pay", consulting: "Consulting Holding" };
+  var COUNTED = { booked: 1, owed: 1, taken: 1, expired: 1 };
+
+  /* ---------------------------------------------------------------- state */
+  var S = blankState();
+  function blankState() {
+    return { v: 1, settings: {}, roster: null, catalog: {}, consulting: [], payouts: [], balances: {}, expenses: {}, batches: [], feeOverrides: {} };
+  }
+  function setting(k) { var v = S.settings[k]; return v === undefined || v === null || v === "" ? DEFAULT_SETTINGS[k] : Number(v); }
+  function roster() { return S.roster || DEFAULT_ROSTER; }
+  function person(id) { var r = roster(); for (var i = 0; i < r.length; i++) if (r[i].id === id) return r[i]; return null; }
+  function personByCode(code) {
+    code = String(code || "").trim().toLowerCase(); if (!code) return null;
+    var r = roster();
+    for (var i = 0; i < r.length; i++) {
+      var list = String(r[i].codes || "").toLowerCase().split(/[\s,]+/);
+      if (list.indexOf(code) !== -1) return r[i];
+    }
+    return null;
+  }
+  function rateOf(p) { return p && p.rate !== "" && p.rate != null && !isNaN(Number(p.rate)) ? Number(p.rate) : setting("stdPct"); }
+  function nameOf(id) { if (id === "unassigned") return "No teacher yet"; var p = person(id); return p ? p.name : id; }
+
+  /* Class catalog: classes.js, then the extras, then Erika's edits. */
+  var BASE_CATALOG = {};
+  (function () {
+    var list = (typeof QUINTA_CLASSES !== "undefined" && QUINTA_CLASSES) || [];
+    list.forEach(function (c) {
+      var first = String(c.teacher || "").split(/\s+/)[0].toLowerCase();
+      if (first === "guadalupe") first = "lupe";
+      var t = DEFAULT_ROSTER.some(function (p) { return p.id === first; }) ? first : "";
+      BASE_CATALOG[c.slug] = { name: c.name, price: c.free ? 0 : (c.price == null ? null : Math.round(c.price * 100)), teacher: t, free: !!c.free };
+    });
+    Object.keys(EXTRA_CLASSES).forEach(function (k) { if (!BASE_CATALOG[k]) BASE_CATALOG[k] = EXTRA_CLASSES[k]; });
+  })();
+  function cat(slug) {
+    var b = BASE_CATALOG[slug] || { name: slug, price: null, teacher: "", unknown: true };
+    var o = S.catalog[slug] || {};
+    return {
+      slug: slug, name: b.name, free: b.free, unknown: b.unknown && !("price" in o),
+      price: "price" in o ? o.price : b.price,
+      teacher: "teacher" in o ? o.teacher : b.teacher,
+      edited: Object.keys(o).length > 0
+    };
+  }
+
+  /* ------------------------------------------------------------- helpers */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(c, always2) {
+    c = Math.round(Number(c) || 0);
+    var neg = c < 0; c = Math.abs(c);
+    var s = "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: always2 || c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+    return neg ? "−" + s : s;
+  }
+  function dollarsIn(c) { return c === null || c === undefined || c === "" ? "" : (Number(c) / 100).toFixed(2); }
+  function parseMoney(s) {
+    s = String(s == null ? "" : s).replace(/[$,\s]/g, "");
+    if (s === "") return null;
+    var n = Number(s); return isFinite(n) ? Math.round(n * 100) : null;
+  }
+  function dallas(iso) { return new Date(iso).toLocaleString("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).slice(0, 10); }
+  var TODAY = dallas(new Date().toISOString());
+  function addDays(day, n) { var d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function niceDay(d) {
+    if (!d) return "";
+    var p = String(d).slice(0, 10).split("-"), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    var o = { month: "short", day: "numeric" };
+    if (+p[0] !== new Date().getFullYear()) o.year = "numeric";
+    return dt.toLocaleDateString("en-US", o);
+  }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  function split(n) {
+    /* Quinta's money after faculty and fees -> Taxes / Owner's Pay / Operating.
+       Nothing to set aside on a loss: tax and owner's pay are 0 and
+       Operating absorbs it. */
+    if (n <= 0) return { tax: 0, owner: 0, op: n };
+    var tax = Math.round(n * setting("taxPct") / 100);
+    var owner = Math.round((n - tax) * setting("ownerPct") / 100);
+    return { tax: tax, owner: owner, op: n - tax - owner };
+  }
+  function estFee(cents) { return cents > 0 ? Math.round(cents * setting("stripePct") / 100) + setting("stripeFlat") : 0; }
+
+  /* ==================================================================
+     THE RULES (build brief, "Class allocation rules")
+     One payment = one order in the ledger (a single class, a bundle, a
+     pick-2/3, a gift). Money is spread across its classes by REGULAR
+     price; faculty are paid from the regular price, never the discount.
+     ================================================================== */
+  var ledger = [];          // raw admin_sales() rows
+  var stripe = null;        // allocator-stripe result, when loaded
+  var PAY = [];             // every payment, allocated
+  var SESSIONS = [];        // classes taught, for the $150 floor
+
+  function payKey(r) { return String(r.order_ref || r.id || "").split(":")[0]; }
+
+  function buildAll() {
+    var groups = {}, order = [];
+    ledger.forEach(function (r) {
+      if (r.status === "pending") return;
+      var k = payKey(r);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(r);
+    });
+    PAY = order.map(function (k) { return allocate(k, groups[k]); });
+    matchStripe();
+    PAY.forEach(finishMoney);
+    buildSessions();
+  }
+
+  function allocate(key, rows) {
+    var live = rows.filter(function (r) { return COUNTED[r.status]; });
+    var refunded = rows.length > 0 && live.length === 0 && rows.some(function (r) { return r.status === "refunded"; });
+    var paid = live.reduce(function (t, r) { return t + (Number(r.amount_cents) || 0); }, 0);
+    var first = rows.slice().sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; })[0];
+    var p = {
+      key: key, rows: rows, refunded: refunded, paid: paid,
+      day: dallas(first.created_at), created: first.created_at,
+      buyer: first.student_name || "", email: first.student_email || "",
+      source: first.source, bundle: first.bundle_key || "",
+      refCode: (live.filter(function (r) { return r.ref_code; })[0] || {}).ref_code || "",
+      classes: [], lines: [], warnings: []
+    };
+    var cls = live.map(function (r) {
+      var c = cat(r.class_slug);
+      var regular = c.price != null ? c.price : (Number(r.amount_cents) || 0);
+      if (c.price == null) p.warnings.push(c.name + " has no regular price yet (Rules tab). Used what was paid.");
+      return { row: r, slug: r.class_slug, name: c.name, regular: regular, teacher: c.teacher || "unassigned",
+               status: r.status, session: r.session_on || null };
+    });
+    var sumR = cls.reduce(function (t, c) { return t + c.regular; }, 0);
+    var left = paid;
+    cls.forEach(function (c, i) {
+      c.paid = i === cls.length - 1 ? left : Math.round(sumR > 0 ? paid * c.regular / sumR : paid / cls.length);
+      left -= c.paid;
+    });
+    /* Referral rates only for a full-price SINGLE seat. */
+    var full = cls.length === 1 && cls[0].regular > 0 && paid >= Math.round(cls[0].regular * 0.99);
+    var ref = personByCode(p.refCode);
+    p.full = full; p.ref = ref ? ref.id : "";
+    if (paid > 0) cls.forEach(function (c) {
+      var taught = !!(c.session && c.session <= TODAY && c.status !== "expired");
+      function line(who, pct, kind) {
+        var cents = Math.round(c.regular * pct / 100);
+        if (cents > 0) p.lines.push({ who: who, cents: cents, pct: pct, kind: kind, slug: c.slug, name: c.name, session: c.session, taught: taught, status: c.status, teacherOfClass: c.teacher });
+      }
+      if (c.status === "expired") { c.note = "Expired without being taken: no faculty pay."; return; }
+      var t = c.teacher === "unassigned" ? null : person(c.teacher);
+      var usesRef = full && ref && ref.link !== false;
+      if (!t) {
+        line("unassigned", setting("stdPct"), "teaching");
+        p.warnings.push(c.name + " has no teacher yet. Faculty pay is set aside under \"No teacher yet\" until you pick one.");
+      } else if (!t.owner) {
+        if (usesRef && ref.id === t.id) line(t.id, setting("ownRefPct"), "own link");
+        else line(t.id, rateOf(t), "teaching");
+      }
+      if (usesRef && (!t || ref.id !== t.id) && !ref.owner) line(ref.id, setting("colRefPct"), "referral");
+    });
+    p.classes = cls;
+    p.faculty = p.lines.reduce(function (t, l) { return t + l.cents; }, 0);
+    return p;
+  }
+
+  /* Real fees: site checkouts match on the session id (the ledger's order_ref
+     starts with it). Cal.com bookings match on email + amount within 3 days. */
+  function matchStripe() {
+    PAY.forEach(function (p) { p.stripe = null; });
+    if (!stripe) return;
+    var used = {};
+    PAY.forEach(function (p) {
+      var s = stripe.sessions && stripe.sessions[p.key];
+      if (s) { p.stripe = { fee: s.fee, net: s.net, available_on: s.available_on, charge: s.charge }; used[s.charge] = 1; }
+    });
+    var charges = stripe.charges || [];
+    PAY.forEach(function (p) {
+      if (p.stripe || p.paid <= 0) return;
+      var em = p.email.toLowerCase(), t0 = Date.parse(p.created) / 1000;
+      for (var i = 0; i < charges.length; i++) {
+        var c = charges[i];
+        if (used[c.id] || c.amount !== p.paid) continue;
+        if (String(c.email || "").toLowerCase() !== em) continue;
+        if (Math.abs(c.created - t0) > 3 * 86400) continue;
+        used[c.id] = 1; p.stripe = { fee: c.fee, net: c.net, available_on: c.available_on, charge: c.id }; break;
+      }
+    });
+    (stripe.charges || []).forEach(function (c) { c.matched = !!used[c.id]; });
+  }
+
+  function finishMoney(p) {
+    var over = S.feeOverrides[p.key];
+    if (over != null) { p.fee = over; p.feeKind = "typed"; }
+    else if (p.stripe && p.stripe.fee != null) { p.fee = p.stripe.fee; p.feeKind = "stripe"; }
+    else { p.fee = estFee(p.paid); p.feeKind = "est"; }
+    p.share = p.paid - p.faculty;                 // brief: Quinta's share = price paid - faculty
+    p.net = p.share - p.fee;                      // the fee is an Operating cost
+    var s = split(p.net);
+    p.tax = s.tax; p.owner = s.owner; p.op = s.op;
+    p.landed = !(p.stripe && p.stripe.available_on && p.stripe.available_on * 1000 > Date.now());
+  }
+
+  /* $150 floor: per class taught (teacher + class + date), not per seat. */
+  function buildSessions() {
+    var m = {};
+    PAY.forEach(function (p) {
+      if (p.refunded) return;
+      p.lines.forEach(function (l) {
+        if (!l.taught || l.kind === "referral" || l.who === "unassigned") return;
+        var k = l.who + "|" + l.slug + "|" + l.session;
+        (m[k] = m[k] || { who: l.who, slug: l.slug, name: l.name, day: l.session, earned: 0, seats: 0 });
+        m[k].earned += l.cents; m[k].seats++;
+      });
+    });
+    SESSIONS = Object.keys(m).map(function (k) {
+      var x = m[k]; x.topup = Math.max(0, setting("floor") - x.earned); return x;
+    }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
+  }
+
+  /* ==================================================================
+     A BATCH: everything sold (and every class taught, every consulting
+     job finished) between two dates -> the transfers to make.
+     ================================================================== */
+  function inRange(day, from, to) { return day && (!from || day >= from) && (!to || day <= to); }
+  function consultFee(pmt) { return pmt.fee != null && pmt.fee !== "" ? Number(pmt.fee) : estFee(Number(pmt.amt) || 0); }
+  function jobPayments(j) { return [j.dep, j.bal].filter(function (x) { return x && Number(x.amt) > 0; }); }
+  function jobNet(j) { return jobPayments(j).reduce(function (t, x) { return t + Number(x.amt) - consultFee(x); }, 0); }
+
+  function batch(from, to) {
+    var b = { from: from, to: to };
+    b.pays = PAY.filter(function (p) { return !p.refunded && p.paid > 0 && inRange(p.day, from, to); });
+    b.paid = sum(b.pays, "paid"); b.fees = sum(b.pays, "fee"); b.faculty = sum(b.pays, "faculty");
+    b.sessions = SESSIONS.filter(function (s) { return s.topup > 0 && inRange(s.day, from, to); });
+    b.topups = b.sessions.reduce(function (t, s) { return t + s.topup; }, 0);
+    b.notLanded = b.pays.filter(function (p) { return !p.landed; });
+
+    b.cIn = []; b.cDone = []; b.cRefund = [];
+    S.consulting.forEach(function (j) {
+      jobPayments(j).forEach(function (x) {
+        if (inRange(x.on, from, to)) b.cIn.push({ job: j, pmt: x, net: Number(x.amt) - consultFee(x) });
+      });
+      if (j.status === "complete" && inRange(j.doneOn, from, to)) b.cDone.push({ job: j, net: jobNet(j) });
+      if (j.status === "refunded" && inRange(j.doneOn, from, to)) b.cRefund.push({ job: j, net: jobNet(j) });
+    });
+    b.consultIn = b.cIn.reduce(function (t, x) { return t + x.net; }, 0);
+    b.consultDone = b.cDone.reduce(function (t, x) { return t + x.net; }, 0);
+
+    b.expenses = Number(S.expenses[from + "|" + to]) || 0;
+    b.classNet = b.paid - b.fees - b.faculty - b.topups;   // Quinta's, from classes
+    b.pool = b.classNet + b.consultDone;                     // what's left to split
+    b.profit = b.pool - b.expenses;                          // brief: net real expenses first
+    var s = split(b.profit);
+    b.tax = s.tax; b.owner = s.owner;
+    b.op = b.pool - b.tax - b.owner;                         // = its share + money for the expenses it paid
+
+    /* The move list. Faculty first: their money is owed, not profit. */
+    var m = [];
+    var facultyTotal = b.faculty + b.topups;
+    if (facultyTotal) m.push({ from: "income", to: "faculty", cents: facultyTotal,
+      why: money(b.faculty) + " for seats sold" + (b.topups ? " + " + money(b.topups) + " to bring " + b.sessions.length + " class" + (b.sessions.length > 1 ? "es" : "") + " up to the " + money(setting("floor")) + " floor" : "") });
+    var heldNet = b.consultIn - b.consultDone;
+    if (heldNet > 0) m.push({ from: "income", to: "consulting", cents: heldNet, why: consultWhy(b) });
+    if (heldNet < 0) m.push({ from: "consulting", to: "income", cents: -heldNet, why: consultWhy(b) });
+    if (b.tax) m.push({ from: "income", to: "taxes", cents: b.tax, why: setting("taxPct") + "% of " + money(b.profit) + " profit" });
+    if (b.op > 0) m.push({ from: "income", to: "operating", cents: b.op, why: opWhy(b) });
+    if (b.op < 0) m.push({ from: "operating", to: "income", cents: -b.op, why: "This period lost money, so Operating covers the gap" });
+    if (b.owner) m.push({ from: "income", to: "owner", cents: b.owner, why: setting("ownerPct") + "% of what's left after tax" });
+    b.moves = m;
+
+    /* What has to come OUT of Income for all this. */
+    var out = 0, back = 0;
+    m.forEach(function (x) { if (x.from === "income") out += x.cents; if (x.to === "income") back += x.cents; });
+    b.needFromIncome = out - back;
+    return b;
+  }
+  function consultWhy(b) {
+    var bits = [];
+    if (b.cIn.length) bits.push(money(b.consultIn) + " consulting received after fees (held until the job is done)");
+    if (b.cDone.length) bits.push(money(b.consultDone) + " released: " + b.cDone.map(function (x) { return esc(x.job.client || "a job"); }).join(", ") + " finished");
+    return bits.join("; ");
+  }
+  function opWhy(b) {
+    var bits = [];
+    if (b.profit > 0) bits.push("its half of what's left after tax");
+    if (b.expenses) bits.push(money(b.expenses) + " back for spending this period");
+    if (b.profit <= 0 && b.pool > 0) bits.push("no profit this period, so it all stays in Operating");
+    return bits.join(" + ") || "Operating's share";
+  }
+  function sum(list, k) { return list.reduce(function (t, x) { return t + (Number(x[k]) || 0); }, 0); }
+
+  /* ================================================================ UI */
+  var tab = "move", openPay = {};
+  function period() { return { from: $("pFrom").value, to: $("pTo").value }; }
+
+  function lastBatch() { return S.batches.slice().sort(function (a, b) { return a.to < b.to ? 1 : -1; })[0]; }
+  function preset(which) {
+    var d = TODAY, y = +d.slice(0, 4), mo = +d.slice(5, 7);
+    if (which === "month") { $("pFrom").value = d.slice(0, 8) + "01"; $("pTo").value = d; }
+    else if (which === "last") {
+      var ly = mo === 1 ? y - 1 : y, lm = mo === 1 ? 12 : mo - 1;
+      var f = ly + "-" + String(lm).padStart(2, "0") + "-01";
+      $("pFrom").value = f; $("pTo").value = addDays(d.slice(0, 8) + "01", -1);
+    } else {
+      /* With nothing marked done yet, start at the 1st of this month: sales
+         before that were reconciled by hand. */
+      var lb = lastBatch();
+      $("pFrom").value = lb ? addDays(lb.to, 1) : d.slice(0, 8) + "01";
+      $("pTo").value = d;
+    }
+    draw();
+  }
+
+  function draw() {
+    buildAll();
+    drawBanner();
+    $("period").classList.toggle("hide", !(tab === "move" || tab === "payments"));
+    ({ move: drawMove, payments: drawPayments, faculty: drawFaculty, consulting: drawConsulting, balances: drawBalances, rules: drawRules })[tab]();
+  }
+
+  function drawBanner() {
+    var h = "";
+    if (DEMO) h += "<div class='a-alert warn'><b>Sample data.</b> These sales are made up so you can look around. Nothing here is real and nothing is saved to the database.</div>";
+    if (!DEMO && saveMode === "local") h += "<div class='a-alert warn'>Your rules, consulting jobs and balances are saved <b>in this browser only</b> for now. Run <code>supabase/sql/2026-12-02-allocator-state.sql</code> once in Supabase and they'll follow you to any computer.</div>";
+    $("banner").innerHTML = h;
+  }
+
+  /* ------------------------------------------------------- Move money */
+  function drawMove() {
+    var pr = period();
+    if (!pr.from || !pr.to) { $("t-move").innerHTML = "<div class='a-card'>Pick the dates above.</div>"; return; }
+    var b = batch(pr.from, pr.to);
+    var h = "";
+
+    // Guardrails first.
+    var inc = S.balances.income || {};
+    var incAmt = inc.amt === undefined || inc.amt === null || inc.amt === "" ? null : Number(inc.amt);
+    if (incAmt !== null && b.needFromIncome > incAmt) {
+      var short = b.needFromIncome - incAmt;
+      h += "<div class='a-alert bad'><b>Income is short by " + money(short) + ".</b> These moves need " + money(b.needFromIncome) + " but Income holds " + money(incAmt) +
+        (inc.on ? " (as of " + esc(niceDay(inc.on)) + ")" : "") + ". Don't move money that isn't there. " +
+        (b.notLanded.length ? "Stripe hasn't paid out " + b.notLanded.length + " of these yet. " : "A payout may not have landed, or spending drew Income down. ") +
+        "Move the faculty money first" + (incAmt > 0 ? " (" + money(Math.min(incAmt, b.faculty + b.topups)) + " now)" : "") + " and the rest once the payout arrives.</div>";
+    }
+    if (b.notLanded.length && !(incAmt !== null && b.needFromIncome > incAmt)) {
+      h += "<div class='a-alert warn'>Stripe hasn't paid out " + b.notLanded.length + " payment" + (b.notLanded.length > 1 ? "s" : "") + " in these dates yet (" +
+        money(sum(b.notLanded, "paid")) + "). Check Income has it before you move it.</div>";
+    }
+    if (b.profit < 0) h += "<div class='a-alert warn'><b>This period lost " + money(-b.profit) + "</b> once spending is counted, so there's no tax to set aside and no owner's pay. Faculty are still paid in full.</div>";
+    var unassigned = b.pays.filter(function (p) { return p.lines.some(function (l) { return l.who === "unassigned"; }); });
+    if (unassigned.length) h += "<div class='a-alert warn'>" + unassigned.length + " sale" + (unassigned.length > 1 ? "s are" : " is") + " for a class with no teacher yet. Their faculty pay is still moved (it's owed to someone), filed under \"No teacher yet\". Pick the teacher on the Rules tab.</div>";
+    var est = b.pays.filter(function (p) { return p.feeKind === "est"; }).length;
+    var missing = {};
+    b.pays.forEach(function (p) { p.warnings.forEach(function (w) { if (/no regular price/.test(w)) missing[w] = 1; }); });
+    Object.keys(missing).forEach(function (w) { h += "<div class='a-alert warn'>" + esc(w) + "</div>"; });
+
+    h += "<div class='a-tiles'>" +
+      tile(money(b.paid), b.pays.length + " class payment" + (b.pays.length === 1 ? "" : "s")) +
+      tile(money(b.fees), "Stripe fees" + (est ? " (" + est + " estimated)" : "")) +
+      tile(money(b.faculty + b.topups), "Owed to faculty") +
+      tile(money(b.profit), b.expenses ? "Profit after spending" : "Quinta's profit") + "</div>";
+
+    h += "<div class='a-card'><h2 class='a-h2'>The moves</h2>" +
+      "<p class='a-help'>Make these in Relay, in this order. Faculty comes first because that money is owed, not earned.</p>";
+    if (!b.moves.length) h += "<p class='a-muted'>Nothing to move for these dates.</p>";
+    else {
+      h += "<table class='a-moves'>" + b.moves.map(function (x, i) {
+        return "<tr class='" + (x.to === "income" ? "rev" : "") + "'><td class='a-muted' style='width:24px'>" + (i + 1) + "</td><td><span class='a-acct'>" + ACCTS[x.from] +
+          "</span><span class='arrow'>→</span><span class='a-acct'>" + ACCTS[x.to] + "</span><span class='why'>" + x.why + "</span></td><td class='amt'>" + money(x.cents, true) + "</td></tr>";
+      }).join("") + "</table>";
+    }
+    h += "<div class='a-row' style='margin-top:14px'>" +
+      "<label>Operating spending in these dates<input class='a-in money' id='expIn' inputmode='decimal' placeholder='0.00' value='" + dollarsIn(b.expenses || "") + "'></label>" +
+      "<label>Income balance in Relay now<input class='a-in money' id='incIn' inputmode='decimal' placeholder='—' value='" + dollarsIn(incAmt) + "'></label>" +
+      "<span style='flex:1'></span>" +
+      "<button class='a-btn ghost' type='button' id='copyMoves'>Copy the list</button>" +
+      "<button class='a-btn' type='button' id='doneMoves'" + (b.moves.length ? "" : " disabled") + ">I've made these moves</button></div>" +
+      "<p class='a-note'>Spending = venue, ads, software and the like, paid out of Operating for these dates. It comes off the profit before tax and owner's pay, and Operating gets it back. Leave it at 0 to treat each sale on its own.</p>";
+    h += "<details class='a-how'><summary>How these numbers were worked out</summary><ol>" +
+      "<li>Class payments in these dates: " + money(b.paid) + ". Stripe kept " + money(b.fees) + ".</li>" +
+      "<li>Faculty, paid from each class's regular price (not the discount): " + money(b.faculty) + (b.topups ? ", plus " + money(b.topups) + " of floor top-ups for classes taught in these dates" : "") + ".</li>" +
+      "<li>Quinta's from classes after faculty and fees: " + money(b.classNet) + (b.consultDone ? ". Finished consulting released from Holding: " + money(b.consultDone) : "") + ".</li>" +
+      (b.expenses ? "<li>Minus spending: " + money(b.expenses) + " → profit " + money(b.profit) + ".</li>" : "") +
+      "<li>Taxes " + setting("taxPct") + "% of profit = " + money(b.tax) + ". The rest splits " + setting("ownerPct") + "/" + (100 - setting("ownerPct")) + ": Owner's Pay " + money(b.owner) + ", Operating " + money(b.op) + ".</li>" +
+      "</ol></details>";
+    var lb = lastBatch();
+    if (lb) h += "<p class='a-note'>Last moves made: sales " + esc(niceDay(lb.from)) + " – " + esc(niceDay(lb.to)) + ", marked done " + esc(niceDay(lb.doneOn)) + ".</p>";
+    h += "</div>";
+
+    // Past batches
+    if (S.batches.length) {
+      h += "<div class='a-card'><h2 class='a-h2'>Moves you've marked done</h2><div class='a-scroll'><table><tr><th>Sales dates</th><th>Marked done</th><th class='n'>Faculty</th><th class='n'>Taxes</th><th class='n'>Operating</th><th class='n'>Owner's Pay</th><th class='n'>Consulting</th><th></th></tr>" +
+        S.batches.slice().sort(function (a, b) { return a.to < b.to ? 1 : -1; }).map(function (x) {
+          var t = x.totals || {};
+          return "<tr><td>" + esc(niceDay(x.from)) + " – " + esc(niceDay(x.to)) + "</td><td>" + esc(niceDay(x.doneOn)) + "</td><td class='n'>" + money(t.faculty) + "</td><td class='n'>" + money(t.taxes) + "</td><td class='n'>" + money(t.operating) + "</td><td class='n'>" + money(t.owner) + "</td><td class='n'>" + money(t.consulting) + "</td><td><button class='a-btn link' data-undo='" + esc(x.id) + "'>Undo</button></td></tr>";
+        }).join("") + "</table></div><p class='a-note'>“Since my last moves” starts the day after the latest one here, so nothing is counted twice.</p></div>";
+    }
+    $("t-move").innerHTML = h;
+
+    $("expIn").addEventListener("change", function () { var v = parseMoney(this.value); if (v) S.expenses[pr.from + "|" + pr.to] = v; else delete S.expenses[pr.from + "|" + pr.to]; save(); draw(); });
+    $("incIn").addEventListener("change", function () { var v = parseMoney(this.value); S.balances.income = { amt: v, on: TODAY }; save(); draw(); });
+    $("copyMoves").addEventListener("click", function () {
+      var txt = "Quinta moves, sales " + niceDay(pr.from) + " – " + niceDay(pr.to) + "\n" + b.moves.map(function (x, i) {
+        return (i + 1) + ". " + ACCTS[x.from] + " → " + ACCTS[x.to] + ": " + money(x.cents, true);
+      }).join("\n");
+      copy(txt, this);
+    });
+    $("doneMoves").addEventListener("click", function () {
+      if (!confirm("Mark these moves as done? This only notes it here, so they aren't counted again. It doesn't move anything.")) return;
+      var t = { faculty: 0, taxes: 0, operating: 0, owner: 0, consulting: 0 };
+      b.moves.forEach(function (x) {
+        if (x.to in t && x.from === "income") t[x.to] += x.cents;
+        if (x.from === "consulting") t.consulting -= x.cents;
+        if (x.from === "operating") t.operating -= x.cents;
+      });
+      S.batches.push({ id: uid(), from: pr.from, to: pr.to, doneOn: TODAY, totals: t, moves: b.moves.map(function (x) { return { from: x.from, to: x.to, cents: x.cents }; }) });
+      save(); preset("since");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-undo]"), function (btn) {
+      btn.addEventListener("click", function () {
+        if (!confirm("Remove this from the done list? Its sales will show up as still to move.")) return;
+        var id = btn.getAttribute("data-undo");
+        S.batches = S.batches.filter(function (x) { return x.id !== id; }); save(); draw();
+      });
+    });
+  }
+  function tile(v, label) { return "<div class='a-tile'><b>" + v + "</b><span>" + label + "</span></div>"; }
+  function copy(txt, btn) {
+    var done = function () { var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = o; }, 1400); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, function () { prompt("Copy this:", txt); });
+    else prompt("Copy this:", txt);
+  }
+
+  /* --------------------------------------------------------- Payments */
+  function feeTag(p) {
+    if (p.feeKind === "stripe") return "";
+    if (p.feeKind === "typed") return " <span class='a-pill'>typed</span>";
+    return " <span class='a-pill est'>est.</span>";
+  }
+  function drawPayments() {
+    var pr = period();
+    var list = PAY.filter(function (p) { return inRange(p.day, pr.from, pr.to); }).sort(function (a, b) { return a.created < b.created ? 1 : -1; });
+    var shown = list.filter(function (p) { return p.paid > 0 || p.refunded; });
+    var zero = list.length - shown.length;
+    var h = "<div class='a-card'><h2 class='a-h2'>Every payment</h2><p class='a-help'>Each Stripe payment split by Quinta's rules. Click a row to see the classes inside it and who gets paid what. Fees marked <span class='a-pill est'>est.</span> are 2.9% + 30¢ until you get the real ones from Stripe.</p>" +
+      "<div class='a-scroll'><table><tr><th>Sold</th><th>Buyer</th><th>What</th><th class='n'>Paid</th><th class='n'>Stripe fee</th><th class='n'>Faculty</th><th class='n'>Quinta's share</th><th class='n'>Taxes</th><th class='n'>Operating</th><th class='n'>Owner's Pay</th></tr>";
+    var T = { paid: 0, fee: 0, faculty: 0, share: 0, tax: 0, op: 0, owner: 0 };
+    shown.forEach(function (p) {
+      var what = p.classes.length === 1 ? esc(p.classes[0].name) : p.classes.length + " classes" + (p.bundle ? " · " + esc(p.bundle) : p.source === "multi-discount" ? " · pick 2–3" : "");
+      if (!p.classes.length) what = "<span class='a-muted'>refunded</span>";
+      if (p.refunded) {
+        h += "<tr class='a-muted'><td>" + esc(niceDay(p.day)) + "</td><td>" + esc(p.buyer) + "</td><td colspan='8'><span class='a-pill off'>Refunded</span> nothing to move</td></tr>";
+        return;
+      }
+      ["paid", "fee", "faculty", "share", "tax", "op", "owner"].forEach(function (k) { T[k] += p[k]; });
+      h += "<tr class='click' data-pay='" + esc(p.key) + "'><td style='white-space:nowrap'>" + esc(niceDay(p.day)) + "</td><td>" + esc(p.buyer) + "<br><span class='a-muted'>" + esc(p.email) + "</span></td><td>" + what +
+        (p.refCode ? "<br><span class='a-muted'>via " + esc(p.refCode) + (p.full ? "" : " · discounted, so standard rate") + "</span>" : "") +
+        (p.landed ? "" : "<br><span class='a-pill est'>not paid out yet</span>") +
+        "</td><td class='n'>" + money(p.paid, true) + "</td><td class='n'>" + money(p.fee, true) + feeTag(p) + "</td><td class='n'>" + money(p.faculty, true) + "</td><td class='n'>" + money(p.share, true) +
+        "</td><td class='n'>" + money(p.tax, true) + "</td><td class='n'>" + money(p.op, true) + "</td><td class='n'>" + money(p.owner, true) + "</td></tr>";
+      if (openPay[p.key]) h += "<tr class='detail'><td></td><td colspan='9'>" + payDetail(p) + "</td></tr>";
+    });
+    if (shown.length) h += "<tr class='tot'><td colspan='3'>Total</td>" + ["paid", "fee", "faculty", "share", "tax", "op", "owner"].map(function (k) { return "<td class='n'>" + money(T[k], true) + "</td>"; }).join("") + "</tr>";
+    else h += "<tr><td colspan='10' class='a-muted'>No payments in these dates.</td></tr>";
+    h += "</table></div><p class='a-note'>Each row stands alone here: no spending and no $150 floor. Those are counted on the Move money tab, for the whole period." +
+      (zero ? " " + zero + " order" + (zero > 1 ? "s" : "") + " with no money attached (free classes, comps, bundle redemptions) are left out." : "") + "</p></div>";
+
+    // Stripe payments that aren't class sales.
+    if (stripe) {
+      var other = (stripe.charges || []).filter(function (c) {
+        if (c.matched) return false;
+        var d = dallas(new Date(c.created * 1000).toISOString());
+        if (!inRange(d, pr.from, pr.to)) return false;
+        return !S.consulting.some(function (j) { return jobPayments(j).some(function (x) { return x.charge === c.id; }); });
+      });
+      h += "<div class='a-card'><h2 class='a-h2'>Stripe payments that aren't in the class ledger</h2><p class='a-help'>Usually consulting. Add one to a consulting job and it's held until the job is done. A class sale showing up here means the ledger missed it: check /sales.</p>";
+      if (!other.length) h += "<p class='a-muted'>None. Every Stripe payment in these dates is matched.</p>";
+      else h += "<div class='a-scroll'><table><tr><th>Date</th><th>Who</th><th>Description</th><th>Paid by</th><th class='n'>Amount</th><th class='n'>Fee</th><th></th></tr>" + other.map(function (c) {
+        return "<tr><td>" + esc(niceDay(dallas(new Date(c.created * 1000).toISOString()))) + "</td><td>" + esc(c.name || "") + "<br><span class='a-muted'>" + esc(c.email || "") + "</span></td><td>" + esc(c.description || "") + "</td><td>" + esc(c.method === "us_bank_account" ? "bank debit" : c.method || "") + "</td><td class='n'>" + money(c.amount, true) + "</td><td class='n'>" + (c.fee == null ? "—" : money(c.fee, true)) + "</td><td><button class='a-btn small ghost' data-addc='" + esc(c.id) + "'>Add to consulting</button></td></tr>";
+      }).join("") + "</table></div>";
+      h += "</div>";
+    }
+    $("t-payments").innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll("tr[data-pay]"), function (tr) {
+      tr.addEventListener("click", function () { var k = tr.getAttribute("data-pay"); openPay[k] = !openPay[k]; drawPayments(); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-feeset]"), function (inp) {
+      inp.addEventListener("click", function (e) { e.stopPropagation(); });
+      inp.addEventListener("change", function () { var v = parseMoney(this.value); var k = this.getAttribute("data-feeset"); if (v === null) delete S.feeOverrides[k]; else S.feeOverrides[k] = v; save(); draw(); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-addc]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var c = (stripe.charges || []).filter(function (x) { return x.id === btn.getAttribute("data-addc"); })[0]; if (!c) return;
+        var on = dallas(new Date(c.created * 1000).toISOString());
+        var open = S.consulting.filter(function (j) { return j.status === "holding" && !(j.bal && Number(j.bal.amt) > 0); });
+        var pmt = { amt: c.amount, fee: c.fee, on: on, charge: c.id };
+        var pick = open.length ? prompt("Type the number of the job this is the BALANCE for, or leave blank to start a new job with it as the deposit:\n" +
+          open.map(function (j, i) { return (i + 1) + ". " + (j.client || "Unnamed job"); }).join("\n"), "") : "";
+        var idx = parseInt(pick, 10);
+        if (idx >= 1 && idx <= open.length) open[idx - 1].bal = pmt;
+        else S.consulting.push({ id: uid(), client: c.name || c.email || "", dep: pmt, bal: null, status: "holding", doneOn: "", note: c.description || "" });
+        save(); tab = "consulting"; setTab(); draw();
+      });
+    });
+  }
+  function payDetail(p) {
+    var h = "<table style='margin:2px 0 6px'><tr><th>Class</th><th>Class date</th><th class='n'>Regular price</th><th class='n'>Share of payment</th><th>Teacher</th></tr>" +
+      p.classes.map(function (c) {
+        return "<tr><td>" + esc(c.name) + (c.note ? "<br><span class='a-muted'>" + esc(c.note) + "</span>" : "") + "</td><td>" + (c.session ? esc(niceDay(c.session)) : "<span class='a-muted'>not picked</span>") + "</td><td class='n'>" + money(c.regular, true) + "</td><td class='n'>" + money(c.paid, true) + "</td><td>" + esc(nameOf(c.teacher)) + "</td></tr>";
+      }).join("") + "</table>";
+    h += "<b>Faculty pay:</b> " + (p.lines.length ? p.lines.map(function (l) {
+      return esc(nameOf(l.who)) + " " + money(l.cents, true) + " <span class='a-muted'>(" + l.pct + "% of " + esc(l.name) + ", " + (l.kind === "own link" ? "her own referral link" : l.kind === "referral" ? "she referred it" : "standard") + ")</span>";
+    }).join(" · ") : "none" + (p.paid <= 0 ? "" : " (Erika's own class)")) + "<br>";
+    h += "<b>Stripe fee:</b> " + money(p.fee, true) + " " + (p.feeKind === "stripe" ? "(real, from Stripe)" : p.feeKind === "typed" ? "(typed in)" : "(estimate)") +
+      " · type the real fee: <input class='a-in money' style='display:inline-block;width:100px;margin:0 4px' data-feeset='" + esc(p.key) + "' placeholder='0.00' value='" + (S.feeOverrides[p.key] != null ? dollarsIn(S.feeOverrides[p.key]) : "") + "'>";
+    if (p.warnings.length) h += "<br><span style='color:#7A6A3E'>" + p.warnings.map(esc).join("<br>") + "</span>";
+    h += "<br><span class='a-muted'>Order " + esc(p.key) + "</span>";
+    return h;
+  }
+
+  /* ---------------------------------------------------------- Faculty */
+  function drawFaculty() {
+    var F = {};
+    function f(id) { return F[id] = F[id] || { id: id, taught: 0, ahead: 0, topups: 0, paid: 0 }; }
+    PAY.forEach(function (p) {
+      if (p.refunded) return;
+      p.lines.forEach(function (l) { if (l.taught) f(l.who).taught += l.cents; else f(l.who).ahead += l.cents; });
+    });
+    SESSIONS.forEach(function (s) { if (s.topup) f(s.who).topups += s.topup; });
+    S.payouts.forEach(function (x) { f(x.who).paid += Number(x.amt) || 0; });
+    var ids = Object.keys(F).sort(function (a, b) { return nameOf(a) < nameOf(b) ? -1 : 1; });
+    var T = { taught: 0, topups: 0, paid: 0, owed: 0, ahead: 0 };
+    var h = "<div class='a-card'><h2 class='a-h2'>What each teacher is owed</h2><p class='a-help'>“Earned” is for classes already taught. “Held for later” is for seats sold in classes that haven't happened yet: that money sits in Faculty Payouts until the class runs. Record what you pay each teacher below and “Owed now” goes down.</p>" +
+      "<div class='a-scroll'><table><tr><th>Teacher</th><th class='n'>Earned</th><th class='n'>Floor top-ups</th><th class='n'>Paid out</th><th class='n'>Owed now</th><th class='n'>Held for later</th></tr>" +
+      ids.map(function (id) {
+        var x = F[id], owed = x.taught + x.topups - x.paid;
+        T.taught += x.taught; T.topups += x.topups; T.paid += x.paid; T.owed += owed; T.ahead += x.ahead;
+        return "<tr><td>" + esc(nameOf(id)) + "</td><td class='n'>" + money(x.taught, true) + "</td><td class='n'>" + money(x.topups, true) + "</td><td class='n'>" + money(x.paid, true) + "</td><td class='n'><b>" + money(owed, true) + "</b></td><td class='n'>" + money(x.ahead, true) + "</td></tr>";
+      }).join("") +
+      "<tr class='tot'><td>Total</td><td class='n'>" + money(T.taught, true) + "</td><td class='n'>" + money(T.topups, true) + "</td><td class='n'>" + money(T.paid, true) + "</td><td class='n'>" + money(T.owed, true) + "</td><td class='n'>" + money(T.ahead, true) + "</td></tr></table></div>" +
+      "<p class='a-note'>Faculty Payouts in Relay should hold about " + money(T.owed + T.ahead) + " (owed now + held for later). Teachers are paid monthly, the first Friday of the next month.</p></div>";
+
+    h += "<div class='a-grid2'><div class='a-card'><h2 class='a-h2'>Record a payout</h2><p class='a-help'>When you pay a teacher out of Faculty Payouts, note it here.</p>" +
+      "<div class='a-row'><label style='flex:1;min-width:150px'>Teacher<select class='a-in' id='poWho'>" + roster().filter(function (p) { return !p.owner; }).map(function (p) { return "<option value='" + esc(p.id) + "'>" + esc(p.name) + "</option>"; }).join("") + "</select></label>" +
+      "<label>Amount<input class='a-in money' id='poAmt' inputmode='decimal' placeholder='0.00'></label><label>Paid on<input class='a-in' type='date' id='poOn' value='" + TODAY + "'></label></div>" +
+      "<div class='a-row' style='margin-top:10px'><label style='flex:1'>Note<input class='a-in' id='poNote' placeholder='e.g. November classes'></label><button class='a-btn' type='button' id='poAdd'>Add</button></div>";
+    if (S.payouts.length) h += "<table style='margin-top:12px'><tr><th>Paid on</th><th>Teacher</th><th class='n'>Amount</th><th>Note</th><th></th></tr>" +
+      S.payouts.slice().sort(function (a, b) { return a.on < b.on ? 1 : -1; }).map(function (x) {
+        return "<tr><td>" + esc(niceDay(x.on)) + "</td><td>" + esc(nameOf(x.who)) + "</td><td class='n'>" + money(x.amt, true) + "</td><td>" + esc(x.note || "") + "</td><td><button class='a-btn link' data-delpo='" + esc(x.id) + "'>Remove</button></td></tr>";
+      }).join("") + "</table>";
+    h += "</div>";
+
+    h += "<div class='a-card'><h2 class='a-h2'>Classes taught</h2><p class='a-help'>Each teacher earns at least " + money(setting("floor")) + " per class taught. When a class's seats add up to less, Quinta tops it up.</p>";
+    var shownS = SESSIONS.slice(0, 40);
+    h += shownS.length ? "<div class='a-scroll'><table><tr><th>Date</th><th>Class</th><th>Teacher</th><th class='n'>Seats</th><th class='n'>From seats</th><th class='n'>Top-up</th></tr>" + shownS.map(function (s) {
+      return "<tr><td>" + esc(niceDay(s.day)) + "</td><td>" + esc(s.name) + "</td><td>" + esc(nameOf(s.who)) + "</td><td class='n'>" + s.seats + "</td><td class='n'>" + money(s.earned, true) + "</td><td class='n'>" + (s.topup ? "<b>" + money(s.topup, true) + "</b>" : "—") + "</td></tr>";
+    }).join("") + "</table></div>" : "<p class='a-muted'>No classes with a past date in the ledger yet.</p>";
+    h += "<p class='a-note'>A class counts as taught when the ledger has a seat booked on a date that has passed. The ledger can't tell a cancelled class from one that ran, so check this list against your calendar.</p></div></div>";
+    $("t-faculty").innerHTML = h;
+
+    $("poAdd").addEventListener("click", function () {
+      var amt = parseMoney($("poAmt").value);
+      if (!amt) { $("poAmt").focus(); return; }
+      S.payouts.push({ id: uid(), who: $("poWho").value, amt: amt, on: $("poOn").value || TODAY, note: $("poNote").value.trim() });
+      save(); draw();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-delpo]"), function (btn) {
+      btn.addEventListener("click", function () {
+        if (!confirm("Remove this payout record?")) return;
+        S.payouts = S.payouts.filter(function (x) { return x.id !== btn.getAttribute("data-delpo"); }); save(); draw();
+      });
+    });
+  }
+
+  /* ------------------------------------------------------- Consulting */
+  function drawConsulting() {
+    var h = "<div class='a-card'><h2 class='a-h2'>Consulting jobs</h2><p class='a-help'>Your own work, so no faculty split. Deposits and balances go to <b>Consulting Holding</b> and stay there until the job is done, so a refund is clean. Mark a job <b>Complete</b> with the date and the Move money tab releases it: " +
+      setting("taxPct") + "% to Taxes, the rest split between Operating and Owner's Pay. <b>Refunded</b>: nothing is split; the money goes back to the client from Holding.</p>" +
+      "<p class='a-help'>Use the fee Stripe actually charged. Bank debit costs far less than a card. Leave a fee blank and it's estimated as a card (" + setting("stripePct") + "% + " + money(setting("stripeFlat")) + ").</p>";
+    if (!S.consulting.length) h += "<p class='a-muted'>No consulting jobs yet.</p>";
+    else h += "<div class='a-scroll'><table><tr><th>Client</th><th>Deposit</th><th>Balance</th><th>Status</th><th class='n'>Held</th><th class='n'>On completion</th><th></th></tr>" +
+      S.consulting.map(function (j, i) {
+        var net = jobNet(j), s = split(net);
+        function pm(which, label) {
+          var x = j[which] || {};
+          return "<div style='display:grid;grid-template-columns:auto auto;gap:4px 6px;align-items:center'>" +
+            "<span class='a-muted'>" + label + "</span><input class='a-in money' data-c='" + i + "." + which + ".amt' data-k='money' value='" + dollarsIn(x.amt) + "' placeholder='0.00'>" +
+            "<span class='a-muted'>fee</span><input class='a-in money' data-c='" + i + "." + which + ".fee' data-k='money' value='" + dollarsIn(x.fee) + "' placeholder='est.'>" +
+            "<span class='a-muted'>paid</span><input class='a-in' type='date' data-c='" + i + "." + which + ".on' value='" + esc(x.on || "") + "'></div>";
+        }
+        var held = j.status === "holding" ? net : 0;
+        return "<tr><td style='min-width:170px'><input class='a-in' data-c='" + i + ".client' value='" + esc(j.client || "") + "' placeholder='Client'><input class='a-in' style='margin-top:6px' data-c='" + i + ".note' value='" + esc(j.note || "") + "' placeholder='Note'></td>" +
+          "<td>" + pm("dep", "amount") + "</td><td>" + pm("bal", "amount") + "</td>" +
+          "<td style='min-width:140px'><select class='a-in' data-c='" + i + ".status'>" + ["holding", "complete", "refunded"].map(function (st) { return "<option value='" + st + "'" + (j.status === st ? " selected" : "") + ">" + { holding: "Holding", complete: "Complete", refunded: "Refunded" }[st] + "</option>"; }).join("") + "</select>" +
+          (j.status !== "holding" ? "<label class='a-muted' style='display:block;margin-top:6px'>" + (j.status === "complete" ? "Completed" : "Refunded") + " on<input class='a-in' type='date' data-c='" + i + ".doneOn' value='" + esc(j.doneOn || "") + "'></label>" : "") + "</td>" +
+          "<td class='n'>" + money(held, true) + "</td>" +
+          "<td class='n a-muted'>" + (j.status === "refunded" ? "Refunded: nothing split" : "Taxes " + money(s.tax, true) + "<br>Operating " + money(s.op, true) + "<br>Owner's Pay " + money(s.owner, true)) + "</td>" +
+          "<td><button class='a-btn link' data-delc='" + i + "'>Remove</button></td></tr>";
+      }).join("") + "</table></div>";
+    var holding = S.consulting.filter(function (j) { return j.status === "holding"; }).reduce(function (t, j) { return t + jobNet(j); }, 0);
+    h += "<div class='a-row' style='margin-top:12px'><button class='a-btn' type='button' id='addJob'>Add a job</button><span class='a-muted'>Consulting Holding should hold about " + money(holding) + " (jobs still Holding, after fees).</span></div>" +
+      "<p class='a-note'>The split on completion is shown on its own. On the Move money tab it's added to the period's profit, so spending is counted first. A Complete or Refunded job needs its date, or it won't appear in any batch.</p></div>";
+    $("t-consulting").innerHTML = h;
+
+    $("addJob").addEventListener("click", function () { S.consulting.push({ id: uid(), client: "", dep: { amt: null, fee: null, on: TODAY }, bal: null, status: "holding", doneOn: "", note: "" }); save(); draw(); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-c]"), function (el) {
+      el.addEventListener("change", function () {
+        var path = el.getAttribute("data-c").split("."), j = S.consulting[+path[0]];
+        var v = el.getAttribute("data-k") === "money" ? parseMoney(el.value) : el.value;
+        if (path.length === 3) { j[path[1]] = j[path[1]] || { amt: null, fee: null, on: "" }; j[path[1]][path[2]] = v; }
+        else { j[path[1]] = v; if (path[1] === "status" && v !== "holding" && !j.doneOn) j.doneOn = TODAY; }
+        save(); draw();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-delc]"), function (btn) {
+      btn.addEventListener("click", function () {
+        if (!confirm("Remove this consulting job?")) return;
+        S.consulting.splice(+btn.getAttribute("data-delc"), 1); save(); draw();
+      });
+    });
+  }
+
+  /* --------------------------------------------------------- Balances */
+  function drawBalances() {
+    // What the books say each account should hold, where that can be known.
+    var facultyOwed = 0;
+    PAY.forEach(function (p) { if (!p.refunded) facultyOwed += p.faculty; });
+    SESSIONS.forEach(function (s) { facultyOwed += s.topup; });
+    S.payouts.forEach(function (x) { facultyOwed -= Number(x.amt) || 0; });
+    var holding = S.consulting.filter(function (j) { return j.status === "holding"; }).reduce(function (t, j) { return t + jobNet(j); }, 0);
+    var expect = { faculty: facultyOwed, consulting: holding };
+    var h = "<div class='a-card'><h2 class='a-h2'>Relay balances</h2><p class='a-help'>Type what each account shows in Relay today. The allocator can't read Relay from a web page, so these are what you enter. Income is checked before any move, so nothing is split that isn't there.</p>" +
+      "<div class='a-scroll'><table><tr><th>Account</th><th>What it holds</th><th class='n'>In Relay</th><th>As of</th><th class='n'>Should hold</th><th class='n'>Difference</th></tr>";
+    var what = { income: "Every Stripe payout lands here first. Nothing is spent from here.", faculty: "Owed to teachers, paid monthly.", taxes: setting("taxPct") + "% set-aside for estimated taxes.", operating: "Venue, ads, software, Stripe fees.", owner: "Your take.", consulting: "Consulting money, held until the job is done." };
+    Object.keys(ACCTS).forEach(function (k) {
+      var b = S.balances[k] || {}, has = b.amt !== null && b.amt !== undefined && b.amt !== "";
+      var e = expect[k];
+      var diff = has && e !== undefined ? Number(b.amt) - e : null;
+      h += "<tr><td class='a-acct'>" + ACCTS[k] + "</td><td class='a-muted'>" + what[k] + "</td><td class='n'><input class='a-in money' data-bal='" + k + "' value='" + dollarsIn(has ? b.amt : null) + "' placeholder='—'></td><td class='a-muted'>" + (b.on ? esc(niceDay(b.on)) : "") + "</td>" +
+        "<td class='n'>" + (e === undefined ? "<span class='a-muted'>—</span>" : money(e, true)) + "</td><td class='n'>" + (diff === null ? "" : Math.abs(diff) < 100 ? "<span class='a-pill'>matches</span>" : "<span class='a-pill " + (diff < 0 ? "off" : "est") + "'>" + (diff > 0 ? "+" : "") + money(diff, true) + "</span>") + "</td></tr>";
+    });
+    h += "</table></div><p class='a-note'>“Should hold” for Faculty Payouts is everything earned or held for teachers, minus what you've recorded paying out. A shortfall there means faculty money was spent elsewhere. Taxes, Operating and Owner's Pay have no target: you spend from them.</p></div>";
+    $("t-balances").innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-bal]"), function (el) {
+      el.addEventListener("change", function () { S.balances[el.getAttribute("data-bal")] = { amt: parseMoney(el.value), on: TODAY }; save(); draw(); });
+    });
+  }
+
+  /* ------------------------------------------------------------ Rules */
+  function drawRules() {
+    var R = [
+      ["taxPct", "Tax set-aside", "% of profit", "pct"], ["ownerPct", "Owner's Pay", "% of what's left after tax (the rest is Operating)", "pct"],
+      ["stdPct", "Faculty standard rate", "% of the class's regular price", "pct"], ["ownRefPct", "Her own referral link", "% on a full-price single seat", "pct"],
+      ["colRefPct", "A colleague's referral link", "% to the colleague who referred it", "pct"], ["floor", "Faculty floor", "least a teacher earns per class taught", "money"],
+      ["stripePct", "Stripe fee estimate", "% per charge (used only when the real fee isn't known)", "pct"], ["stripeFlat", "Plus a flat", "per charge, once (not per class in a bundle)", "money"]
+    ];
+    var h = "<div class='a-card'><h2 class='a-h2'>The rules</h2><p class='a-help'>From the build brief. Change one and every number on the page follows.</p><div class='a-scroll'><table>" +
+      R.map(function (r) {
+        var v = setting(r[0]);
+        return "<tr><td style='width:240px'><b>" + r[1] + "</b></td><td style='width:150px'><input class='a-in " + (r[3] === "money" ? "money" : "pct") + "' data-set='" + r[0] + "' data-k='" + r[3] + "' value='" + (r[3] === "money" ? dollarsIn(v) : v) + "'></td><td class='a-muted'>" + r[2] + (S.settings[r[0]] != null && S.settings[r[0]] !== "" && Number(S.settings[r[0]]) !== DEFAULT_SETTINGS[r[0]] ? " · <b>changed</b> (was " + (r[3] === "money" ? money(DEFAULT_SETTINGS[r[0]]) : DEFAULT_SETTINGS[r[0]] + "%") + ")" : "") + "</td></tr>";
+      }).join("") + "</table></div>" +
+      "<details class='a-how'><summary>How a seat is split</summary><ul>" +
+      "<li>Faculty are paid from the class's <b>regular price</b>, never the discounted one. Quinta absorbs discounts and fees.</li>" +
+      "<li>Full-price single seat through the teacher's own link: she gets " + setting("ownRefPct") + "%. Through a colleague's link: the teacher gets her standard " + setting("stdPct") + "% and the colleague who referred it gets " + setting("colRefPct") + "%.</li>" +
+      "<li>Any discounted seat, bundle or pick-2/3: standard rate, whoever referred it.</li>" +
+      "<li>Bundles: the payment is spread across its classes by regular price, then each class is split on its own. The 30¢ is charged once per payment.</li>" +
+      "<li>Quinta's share = paid − faculty. The Stripe fee is an Operating cost, so it comes off before profit is split: Taxes " + setting("taxPct") + "%, then the rest " + setting("ownerPct") + "/" + (100 - setting("ownerPct")) + " Owner's Pay and Operating.</li>" +
+      "<li>Your own classes have no faculty split (the same as consulting), unless you untick “That's me” below.</li>" +
+      "<li>Expired seats (paid, never taken) pay no faculty. Refunded orders are left out.</li></ul></details></div>";
+
+    h += "<div class='a-card'><h2 class='a-h2'>Faculty roster</h2><p class='a-help'>Referral codes are what's in her links (<code>?ref=tara26</code>). List every code she's used, separated by commas. Leave “Rate” blank for the standard " + setting("stdPct") + "%; fill it in for the tenure raise (52% in year 2, 55% from year 3).</p>" +
+      "<div class='a-scroll'><table><tr><th>Name</th><th>Referral codes</th><th>Has a referral link</th><th>Rate %</th><th>That's me</th><th></th></tr>" +
+      roster().map(function (p, i) {
+        return "<tr><td><input class='a-in' data-r='" + i + ".name' value='" + esc(p.name) + "'></td><td><input class='a-in' data-r='" + i + ".codes' value='" + esc(p.codes) + "'></td>" +
+          "<td><input type='checkbox' data-r='" + i + ".link'" + (p.link !== false ? " checked" : "") + "></td><td><input class='a-in pct' data-r='" + i + ".rate' value='" + esc(p.rate == null ? "" : p.rate) + "' placeholder='" + setting("stdPct") + "'></td>" +
+          "<td><input type='checkbox' data-r='" + i + ".owner'" + (p.owner ? " checked" : "") + "></td><td>" + (p.owner ? "" : "<button class='a-btn link' data-delr='" + i + "'>Remove</button>") + "</td></tr>";
+      }).join("") + "</table></div><div class='a-row' style='margin-top:10px'><label>New teacher<input class='a-in' id='newT' placeholder='Full name'></label><button class='a-btn ghost' type='button' id='addT'>Add</button></div></div>";
+
+    var slugs = {};
+    Object.keys(BASE_CATALOG).forEach(function (s) { slugs[s] = 1; });
+    ledger.forEach(function (r) { slugs[r.class_slug] = 1; });
+    var teacherOpts = function (cur) {
+      return "<option value=''" + (cur ? "" : " selected") + ">No teacher yet</option>" + roster().map(function (p) { return "<option value='" + esc(p.id) + "'" + (cur === p.id ? " selected" : "") + ">" + esc(p.name) + "</option>"; }).join("");
+    };
+    h += "<div class='a-card'><h2 class='a-h2'>Class catalog</h2><p class='a-help'>Starts from the class list on the website. Change a price or a teacher here and the allocator uses it; the website isn't touched. “Reset” goes back to the website's.</p><div class='a-scroll'><table><tr><th>Class</th><th>Regular price</th><th>Teacher</th><th></th></tr>" +
+      Object.keys(slugs).sort(function (a, b) { return cat(a).name < cat(b).name ? -1 : 1; }).map(function (s) {
+        var c = cat(s);
+        return "<tr><td>" + esc(c.name) + (c.unknown ? " <span class='a-pill est'>not on the website</span>" : "") + "<br><span class='a-muted'>" + esc(s) + "</span></td>" +
+          "<td>" + (c.free ? "<span class='a-muted'>Free, no split</span>" : "<input class='a-in money' data-cat='" + esc(s) + "' data-f='price' value='" + dollarsIn(c.price) + "' placeholder='needs a price'>") + "</td>" +
+          "<td><select class='a-in' data-cat='" + esc(s) + "' data-f='teacher'>" + teacherOpts(c.teacher) + "</select></td>" +
+          "<td>" + (c.edited ? "<button class='a-btn link' data-resetcat='" + esc(s) + "'>Reset</button>" : "") + "</td></tr>";
+      }).join("") + "</table></div></div>";
+
+    h += "<div class='a-card'><h2 class='a-h2'>Back up</h2><p class='a-help'>Download everything you've typed here (rules, roster, consulting jobs, payouts, balances) as a file, or load one back.</p>" +
+      "<div class='a-row'><button class='a-btn ghost' type='button' id='bkDown'>Download a backup</button><label class='a-btn ghost' style='display:inline-block;font-weight:400;color:var(--sage-deep);letter-spacing:0'>Load a backup<input type='file' id='bkUp' accept='application/json' style='display:none'></label>" +
+      "<span style='flex:1'></span><button class='a-btn link' type='button' id='resetAll'>Put the rules and roster back to the brief's</button></div></div>";
+    $("t-rules").innerHTML = h;
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-set]"), function (el) {
+      el.addEventListener("change", function () {
+        var k = el.getAttribute("data-set");
+        var v = el.getAttribute("data-k") === "money" ? parseMoney(el.value) : (el.value.trim() === "" ? null : Number(el.value));
+        if (v === null || isNaN(v)) delete S.settings[k]; else S.settings[k] = v;
+        save(); draw();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-r]"), function (el) {
+      el.addEventListener("change", function () {
+        if (!S.roster) S.roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+        var p = el.getAttribute("data-r").split("."), row = S.roster[+p[0]];
+        row[p[1]] = el.type === "checkbox" ? el.checked : el.value.trim();
+        save(); draw();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-delr]"), function (btn) {
+      btn.addEventListener("click", function () {
+        if (!S.roster) S.roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+        var i = +btn.getAttribute("data-delr");
+        if (!confirm("Remove " + S.roster[i].name + " from the roster? Her classes will show “No teacher yet”.")) return;
+        S.roster.splice(i, 1); save(); draw();
+      });
+    });
+    $("addT").addEventListener("click", function () {
+      var n = $("newT").value.trim(); if (!n) return;
+      if (!S.roster) S.roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+      var id = n.split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "") || uid();
+      while (person(id)) id += "2";
+      S.roster.push({ id: id, name: n, codes: id + ", " + id + "26", rate: "", link: true });
+      save(); draw();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cat]"), function (el) {
+      el.addEventListener("change", function () {
+        var s = el.getAttribute("data-cat"), f = el.getAttribute("data-f");
+        S.catalog[s] = S.catalog[s] || {};
+        S.catalog[s][f] = f === "price" ? parseMoney(el.value) : el.value;
+        save(); draw();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-resetcat]"), function (btn) {
+      btn.addEventListener("click", function () { delete S.catalog[btn.getAttribute("data-resetcat")]; save(); draw(); });
+    });
+    $("bkDown").addEventListener("click", function () {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" }));
+      a.download = "quinta-allocator-backup-" + TODAY + ".json"; document.body.appendChild(a); a.click(); a.remove();
+    });
+    $("bkUp").addEventListener("change", function () {
+      var file = this.files[0]; if (!file) return;
+      file.text().then(function (t) {
+        var d = JSON.parse(t);
+        if (!d || d.v !== 1) throw new Error("not an allocator backup");
+        if (!confirm("Replace everything here with this backup?")) return;
+        S = Object.assign(blankState(), d); save(); draw();
+      }).catch(function (e) { alert("That file couldn't be loaded: " + e.message); });
+    });
+    $("resetAll").addEventListener("click", function () {
+      if (!confirm("Put the rules, roster and class catalog back to the brief's? Consulting jobs, payouts, balances and done moves are kept.")) return;
+      S.settings = {}; S.roster = null; S.catalog = {}; save(); draw();
+    });
+  }
+
+  /* ----------------------------------------------------- tabs, period */
+  function setTab() {
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === tab); });
+    ["move", "payments", "faculty", "consulting", "balances", "rules"].forEach(function (t) { $("t-" + t).classList.toggle("hide", t !== tab); });
+  }
+  $("tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-tab]"); if (!b) return;
+    tab = b.getAttribute("data-tab"); setTab(); draw();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) { b.addEventListener("click", function () { preset(b.getAttribute("data-preset")); }); });
+  $("pFrom").addEventListener("change", draw);
+  $("pTo").addEventListener("change", draw);
+
+  /* ------------------------------------------------- real Stripe fees */
+  var session = null;
+  $("stripeBtn").addEventListener("click", function () {
+    var pr = period(), btn = this;
+    if (DEMO) { $("stripeMsg").textContent = "Sample data: there's no Stripe to read. Signed in for real, this fills in the actual fee on every payment."; return; }
+    btn.disabled = true; $("stripeMsg").textContent = "Reading Stripe…";
+    fetch(SUPABASE_URL + "/functions/v1/allocator-stripe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: PUBLIC_KEY, Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ from: pr.from, to: pr.to })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }, function () { return { ok: false, status: r.status, j: {} }; }); })
+      .then(function (x) {
+        btn.disabled = false;
+        if (!x.ok || !x.j.ok) {
+          $("stripeMsg").textContent = x.status === 404 ? "The Stripe reader isn't switched on yet (allocator-stripe isn't deployed), so fees stay estimated." : "Stripe couldn't be read (" + (x.j.error || x.status) + "). Fees stay estimated.";
+          return;
+        }
+        stripe = x.j;
+        $("stripeMsg").textContent = "Real fees loaded for " + niceDay(pr.from) + " – " + niceDay(pr.to) + ": " + stripe.charges.length + " Stripe payment" + (stripe.charges.length === 1 ? "" : "s") + ".";
+        draw();
+      })
+      .catch(function () { btn.disabled = false; $("stripeMsg").textContent = "The Stripe reader isn't reachable right now. Fees stay estimated."; });
+  });
+
+  /* --------------------------------------------------------- saving */
+  var saveMode = "local", saveTimer = null;
+  function save() {
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(S)); } catch (e) {}
+    if (saveMode !== "db") return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      sb.rpc("admin_allocator_save", { p_data: S }).then(function (r) {
+        if (r.error || !r.data || !r.data.ok) { saveMode = "local"; drawBanner(); }
+      });
+    }, 600);
+  }
+  function loadLocal() { try { var d = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"); if (d && d.v === 1) S = Object.assign(blankState(), d); } catch (e) {} }
+
+  /* --------------------------------------------------------- sign-in */
+  function showGate(text) { $("gate").style.display = ""; $("app").style.display = "none"; if (text) $("gateText").textContent = text; }
+  function start() { $("gate").style.display = "none"; $("app").style.display = ""; preset("since"); }
+  $("gateForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("gateMsg").textContent = "Sending…";
+    sb.auth.signInWithOtp({ email: $("gateEmail").value.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.href.split("#")[0] } })
+      .then(function (r) { $("gateMsg").textContent = r.error ? "That didn't work: " + r.error.message : "Check your email for the sign-in link."; });
+  });
+
+  if (DEMO) {
+    loadLocal();
+    ledger = demoLedger();
+    $("who").textContent = "Sample data";
+    start();
+    return;
+  }
+  sb.auth.getSession().then(function (res) {
+    session = res.data && res.data.session;
+    if (!session) { showGate(); return; }
+    $("who").innerHTML = "Signed in as " + esc(session.user.email) + " · <a href='#' id='out'>Sign out</a>";
+    $("out").addEventListener("click", function (e) { e.preventDefault(); sb.auth.signOut().then(function () { location.reload(); }); });
+    Promise.all([sb.rpc("admin_sales"), sb.rpc("admin_allocator_get")]).then(function (rs) {
+      var r = rs[0], st = rs[1];
+      if (r.error) { showGate("The sales ledger couldn't be read (" + r.error.message + ")."); return; }
+      if (!r.data || !r.data.ok) { showGate("This page is only for erika@quintaand.co. You're signed in as " + session.user.email + "."); return; }
+      ledger = r.data.rows || [];
+      if (!st.error && st.data && st.data.ok) {
+        saveMode = "db";
+        var d = st.data.data || {};
+        if (d.v === 1) S = Object.assign(blankState(), d);
+        else { loadLocal(); if (localStorage.getItem(LOCAL_KEY)) save(); }   // first run: carry this browser's work up
+      } else { saveMode = "local"; loadLocal(); }
+      start();
+    });
+  });
+
+  /* Made-up sales for ?demo=1. Names are fictional. */
+  function demoLedger() {
+    var m = TODAY.slice(0, 8), pm = addDays(TODAY.slice(0, 8) + "01", -20).slice(0, 8);
+    function d(day, h) { return new Date(day + "T" + (h || "15") + ":00:00Z").toISOString(); }
+    var rows = [], n = 0;
+    function add(day, name, slug, cents, o) {
+      o = o || {};
+      rows.push({ id: "demo" + (++n), created_at: d(day), student_name: name, student_email: name.toLowerCase().replace(/\s+/g, ".") + "@example.com",
+        class_slug: slug, source: o.source || "single", bundle_key: o.bundle || null, order_ref: o.order || ("cs_demo" + n) + ":" + slug,
+        amount_cents: cents, ref_code: o.ref || null, status: o.status || "booked", session_on: o.on || null });
+    }
+    add(pm + "04", "Ana Sample", "bookkeeping-1", 9900, { ref: "tara26", on: pm + "18" });
+    add(pm + "05", "Bea Example", "bookkeeping-1", 9900, { on: pm + "18" });
+    add(pm + "09", "Cora Demo", "brand-101", 17500, { ref: "tara26", on: pm + "20" });
+    add(pm + "12", "Dee Placeholder", "trademarks", 25415, { ref: "nik26", on: pm + "22" });
+    add(m + "01", "Eve Testcase", "landlord", 17500, { ref: "robin", status: "owed" });
+    add(m + "01", "Fay Fictional", "module-1", 15000, { on: addDays(TODAY, 10) });
+    var o = "cal_demo_bundle";
+    add(m + "02", "Gia Madeup", "entity-setup", 39000, { source: "bundle", bundle: "start-right", order: o, status: "owed" });
+    add(m + "02", "Gia Madeup", "banking", 0, { source: "bundle", bundle: "start-right", order: o, status: "owed" });
+    add(m + "02", "Gia Madeup", "insurance", 0, { source: "bundle", bundle: "start-right", order: o, status: "owed" });
+    add(m + "02", "Hal Pretend", "tax-strategy", 25415, { source: "multi-discount", order: "cs_demo_pair:tax-strategy", on: addDays(TODAY, 12) });
+    add(m + "02", "Hal Pretend", "financial-planning", 21250, { source: "multi-discount", order: "cs_demo_pair:financial-planning", on: addDays(TODAY, 15) });
+    add(m + "02", "Ivy Invented", "year-end-tax", 9900, { ref: "lupe26", on: "2026-12-15" });
+    add(pm + "14", "Jo Refunded", "pricing", 25000, { status: "refunded" });
+    return rows;
+  }
+})();
+</script>
+</body>
+</html>
