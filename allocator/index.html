@@ -24,6 +24,9 @@
          one person paid for. A bundle's price sits on its first class's row
          and the rest show $0; this page groups rows by order and re-spreads
          the money across the classes by regular price.
+       - Canceled class dates: admin_canceled_classes()
+         (supabase/sql/2026-12-02-allocator-canceled.sql). A seat booked on a
+         canceled date isn't counted as taught and is flagged.
        - Stripe fees: the allocator-stripe function (read only) when it is
          deployed; otherwise 2.9% + 30c per payment, marked "est."
        - Everything Erika types (rules, roster, class prices, consulting jobs,
@@ -289,6 +292,8 @@ details.a-how{margin-top:10px}
      price; faculty are paid from the regular price, never the discount.
      ================================================================== */
   var ledger = [];          // raw admin_sales() rows
+  var CANCELED = {};        // "slug|YYYY-MM-DD" -> true, from admin_canceled_classes()
+  function canceledOn(slug, day) { return !!(day && CANCELED[slug + "|" + day]); }
   var stripe = null;        // allocator-stripe result, when loaded
   var PAY = [];             // every payment, allocated
   var SESSIONS = [];        // classes taught, for the $150 floor
@@ -340,7 +345,11 @@ details.a-how{margin-top:10px}
     var ref = personByCode(p.refCode);
     p.full = full; p.ref = ref ? ref.id : "";
     if (paid > 0) cls.forEach(function (c) {
-      var taught = !!(c.session && c.session <= TODAY && c.status !== "expired");
+      /* A seat on a canceled date was never taught: the money waits, like an
+         unbooked seat, until she's rebooked (and the ledger fixed). */
+      c.canceled = canceledOn(c.slug, c.session);
+      if (c.canceled) p.warnings.push(c.name + " is booked on " + niceDay(c.session) + ", but that class was canceled. Not counted as taught. Set this seat back to owed in the ledger.");
+      var taught = !!(c.session && c.session <= TODAY && c.status !== "expired" && !c.canceled);
       function line(who, pct, kind) {
         var cents = Math.round(c.regular * pct / 100);
         if (cents > 0) p.lines.push({ who: who, cents: cents, pct: pct, kind: kind, slug: c.slug, name: c.name, session: c.session, taught: taught, status: c.status, teacherOfClass: c.teacher });
@@ -556,6 +565,7 @@ details.a-how{margin-top:10px}
     var missing = {};
     b.pays.forEach(function (p) { p.warnings.forEach(function (w) { if (/no regular price/.test(w)) missing[w] = 1; }); });
     Object.keys(missing).forEach(function (w) { h += "<div class='a-alert warn'>" + esc(w) + "</div>"; });
+    h += canceledAlert();
 
     h += "<div class='a-tiles'>" +
       tile(money(b.paid), b.pays.length + " class payment" + (b.pays.length === 1 ? "" : "s")) +
@@ -626,6 +636,17 @@ details.a-how{margin-top:10px}
         S.batches = S.batches.filter(function (x) { return x.id !== id; }); save(); draw();
       });
     });
+  }
+  /* Every seat, any date, still booked on a canceled class. */
+  function canceledAlert() {
+    var list = [];
+    PAY.forEach(function (p) {
+      if (p.refunded) return;
+      p.classes.forEach(function (c) { if (c.canceled) list.push(esc(p.buyer || p.email) + ", " + esc(c.name) + " on " + esc(niceDay(c.session))); });
+    });
+    if (!list.length) return "";
+    return "<div class='a-alert warn'><b>" + list.length + " seat" + (list.length > 1 ? "s are" : " is") + " booked on a canceled class:</b> " + list.join("; ") +
+      ". No teacher is paid for " + (list.length > 1 ? "them" : "it") + " and no floor applies. The money waits under “Held for later” until she's rebooked. Set the seat back to owed in the ledger.</div>";
   }
   function tile(v, label) { return "<div class='a-tile'><b>" + v + "</b><span>" + label + "</span></div>"; }
   function copy(txt, btn) {
@@ -758,8 +779,8 @@ details.a-how{margin-top:10px}
     h += shownS.length ? "<div class='a-scroll'><table><tr><th>Date</th><th>Class</th><th>Teacher</th><th class='n'>Seats</th><th class='n'>From seats</th><th class='n'>Top-up</th></tr>" + shownS.map(function (s) {
       return "<tr><td>" + esc(niceDay(s.day)) + "</td><td>" + esc(s.name) + "</td><td>" + esc(nameOf(s.who)) + "</td><td class='n'>" + s.seats + "</td><td class='n'>" + money(s.earned, true) + "</td><td class='n'>" + (s.topup ? "<b>" + money(s.topup, true) + "</b>" : "—") + "</td></tr>";
     }).join("") + "</table></div>" : "<p class='a-muted'>No classes with a past date in the ledger yet.</p>";
-    h += "<p class='a-note'>A class counts as taught when the ledger has a seat booked on a date that has passed. The ledger can't tell a cancelled class from one that ran, so check this list against your calendar.</p></div></div>";
-    $("t-faculty").innerHTML = h;
+    h += "<p class='a-note'>A class counts as taught when the ledger has a seat booked on a date that has passed and the class calendar doesn't show that date as canceled.</p></div></div>";
+    $("t-faculty").innerHTML = canceledAlert() + h;
 
     $("poAdd").addEventListener("click", function () {
       var amt = parseMoney($("poAmt").value);
@@ -1027,6 +1048,8 @@ details.a-how{margin-top:10px}
   if (DEMO) {
     loadLocal();
     ledger = demoLedger();
+    /* One sample seat on a canceled class, to show the warning. */
+    ledger.forEach(function (r) { if (r.class_slug === "trademarks") CANCELED[r.class_slug + "|" + r.session_on] = true; });
     $("who").textContent = "Sample data";
     start();
     return;
@@ -1036,8 +1059,9 @@ details.a-how{margin-top:10px}
     if (!session) { showGate(); return; }
     $("who").innerHTML = "Signed in as " + esc(session.user.email) + " · <a href='#' id='out'>Sign out</a>";
     $("out").addEventListener("click", function (e) { e.preventDefault(); sb.auth.signOut().then(function () { location.reload(); }); });
-    Promise.all([sb.rpc("admin_sales"), sb.rpc("admin_allocator_get")]).then(function (rs) {
-      var r = rs[0], st = rs[1];
+    Promise.all([sb.rpc("admin_sales"), sb.rpc("admin_allocator_get"), sb.rpc("admin_canceled_classes")]).then(function (rs) {
+      var r = rs[0], st = rs[1], cc = rs[2];
+      if (!cc.error && cc.data && cc.data.ok) (cc.data.canceled || []).forEach(function (x) { CANCELED[x.class_slug + "|" + String(x.day).slice(0, 10)] = true; });
       if (r.error) { showGate("The sales ledger couldn't be read (" + r.error.message + ")."); return; }
       if (!r.data || !r.data.ok) { showGate("This page is only for erika@quintaand.co. You're signed in as " + session.user.email + "."); return; }
       ledger = r.data.rows || [];
