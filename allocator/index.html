@@ -448,8 +448,10 @@ details.a-how{margin-top:10px}
 
     b.cIn = []; b.cDone = []; b.cRefund = [];
     S.consulting.forEach(function (j) {
-      jobPayments(j).forEach(function (x) {
-        if (inRange(x.on, from, to)) b.cIn.push({ job: j, pmt: x, gross: Number(x.amt) });
+      ["dep", "bal"].forEach(function (which) {
+        var x = j[which];
+        /* x.moved: already in Holding (ticked by hand, or by "I've made these moves"). */
+        if (x && Number(x.amt) > 0 && x.on && !x.moved && inRange(x.on, from, to)) b.cIn.push({ job: j, which: which, pmt: x, gross: Number(x.amt) });
       });
       if (j.status === "complete" && inRange(j.doneOn, from, to)) b.cDone.push({ job: j, gross: jobGross(j), net: jobNet(j) });
       if (j.status === "refunded" && inRange(j.doneOn, from, to)) b.cRefund.push({ job: j, gross: jobGross(j) });
@@ -626,13 +628,22 @@ details.a-how{margin-top:10px}
         if (x.from === "consulting") t.consulting -= x.cents;
         if (x.from === "operating") t.operating -= x.cents;
       });
-      S.batches.push({ id: uid(), from: pr.from, to: pr.to, doneOn: TODAY, totals: t, moves: b.moves.map(function (x) { return { from: x.from, to: x.to, cents: x.cents }; }) });
+      /* Consulting money moved into Holding with this batch: tick it, so a
+         wider date range later doesn't ask for it again. */
+      var ticked = b.cIn.map(function (x) { x.pmt.moved = true; return { job: x.job.id, which: x.which }; });
+      S.batches.push({ id: uid(), from: pr.from, to: pr.to, doneOn: TODAY, totals: t, ticked: ticked, moves: b.moves.map(function (x) { return { from: x.from, to: x.to, cents: x.cents }; }) });
       save(); preset("since");
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-undo]"), function (btn) {
       btn.addEventListener("click", function () {
         if (!confirm("Remove this from the done list? Its sales will show up as still to move.")) return;
         var id = btn.getAttribute("data-undo");
+        S.batches.forEach(function (x) {
+          if (x.id !== id) return;
+          (x.ticked || []).forEach(function (t) {
+            S.consulting.forEach(function (j) { if (j.id === t.job && j[t.which]) j[t.which].moved = false; });
+          });
+        });
         S.batches = S.batches.filter(function (x) { return x.id !== id; }); save(); draw();
       });
     });
@@ -810,7 +821,8 @@ details.a-how{margin-top:10px}
           return "<div style='display:grid;grid-template-columns:auto auto;gap:4px 6px;align-items:center'>" +
             "<span class='a-muted'>" + label + "</span><input class='a-in money' data-c='" + i + "." + which + ".amt' data-k='money' value='" + dollarsIn(x.amt) + "' placeholder='0.00'>" +
             "<span class='a-muted'>fee</span><input class='a-in money' data-c='" + i + "." + which + ".fee' data-k='money' value='" + dollarsIn(x.fee) + "' placeholder='est.'>" +
-            "<span class='a-muted'>paid</span><input class='a-in' type='date' data-c='" + i + "." + which + ".on' value='" + esc(x.on || "") + "'></div>";
+            "<span class='a-muted'>paid</span><input class='a-in' type='date' data-c='" + i + "." + which + ".on' value='" + esc(x.on || "") + "'>" +
+            "<span></span><label class='a-muted' style='font-weight:400;white-space:nowrap'><input type='checkbox' data-c='" + i + "." + which + ".moved'" + (x.moved ? " checked" : "") + "> already moved to Holding</label></div>";
         }
         var held = j.status === "holding" ? jobGross(j) : 0;
         return "<tr><td style='min-width:170px'><input class='a-in' data-c='" + i + ".client' value='" + esc(j.client || "") + "' placeholder='Client'><input class='a-in' style='margin-top:6px' data-c='" + i + ".note' value='" + esc(j.note || "") + "' placeholder='Note'></td>" +
@@ -823,7 +835,7 @@ details.a-how{margin-top:10px}
       }).join("") + "</table></div>";
     var holding = S.consulting.filter(function (j) { return j.status === "holding"; }).reduce(function (t, j) { return t + jobGross(j); }, 0);
     h += "<div class='a-row' style='margin-top:12px'><button class='a-btn' type='button' id='addJob'>Add a job</button><span class='a-muted'>Consulting Holding should hold " + money(holding) + " (everything paid on jobs still Holding).</span></div>" +
-      "<p class='a-note'>Leave a payment's <b>paid</b> date empty until the money arrives. Without a date it isn't counted anywhere.</p>" +
+      "<p class='a-note'>Leave a payment's <b>paid</b> date empty until the money arrives. Without a date it isn't counted anywhere. Tick <b>already moved to Holding</b> once it's in Consulting Holding in Relay, and the Move money tab stops asking for it. “I've made these moves” ticks it for you.</p>" +
       "<p class='a-note'>The split on completion is shown on its own. On the Move money tab it's added to the period's profit, so spending is counted first. A Complete or Refunded job needs its date, or it won't appear in any batch.</p></div>";
     $("t-consulting").innerHTML = h;
 
@@ -831,7 +843,7 @@ details.a-how{margin-top:10px}
     Array.prototype.forEach.call(document.querySelectorAll("[data-c]"), function (el) {
       el.addEventListener("change", function () {
         var path = el.getAttribute("data-c").split("."), j = S.consulting[+path[0]];
-        var v = el.getAttribute("data-k") === "money" ? parseMoney(el.value) : el.value;
+        var v = el.type === "checkbox" ? el.checked : el.getAttribute("data-k") === "money" ? parseMoney(el.value) : el.value;
         if (path.length === 3) { j[path[1]] = j[path[1]] || { amt: null, fee: null, on: "" }; j[path[1]][path[2]] = v; }
         else { j[path[1]] = v; if (path[1] === "status" && v !== "holding" && !j.doneOn) j.doneOn = TODAY; }
         save(); draw();
