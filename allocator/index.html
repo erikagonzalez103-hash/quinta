@@ -422,7 +422,11 @@ details.a-how{margin-top:10px}
      ================================================================== */
   function inRange(day, from, to) { return day && (!from || day >= from) && (!to || day <= to); }
   function consultFee(pmt) { return pmt.fee != null && pmt.fee !== "" ? Number(pmt.fee) : estFee(Number(pmt.amt) || 0); }
-  function jobPayments(j) { return [j.dep, j.bal].filter(function (x) { return x && Number(x.amt) > 0; }); }
+  /* Only money that has arrived: an amount with no paid date is still expected. */
+  function jobPayments(j) { return [j.dep, j.bal].filter(function (x) { return x && Number(x.amt) > 0 && x.on; }); }
+  /* Holding keeps the FULL amount paid (Erika moves the gross). The Stripe fee
+     is Operating's cost (brief), so it comes off only when the job is split. */
+  function jobGross(j) { return jobPayments(j).reduce(function (t, x) { return t + Number(x.amt); }, 0); }
   function jobNet(j) { return jobPayments(j).reduce(function (t, x) { return t + Number(x.amt) - consultFee(x); }, 0); }
 
   function batch(from, to) {
@@ -436,13 +440,14 @@ details.a-how{margin-top:10px}
     b.cIn = []; b.cDone = []; b.cRefund = [];
     S.consulting.forEach(function (j) {
       jobPayments(j).forEach(function (x) {
-        if (inRange(x.on, from, to)) b.cIn.push({ job: j, pmt: x, net: Number(x.amt) - consultFee(x) });
+        if (inRange(x.on, from, to)) b.cIn.push({ job: j, pmt: x, gross: Number(x.amt) });
       });
-      if (j.status === "complete" && inRange(j.doneOn, from, to)) b.cDone.push({ job: j, net: jobNet(j) });
-      if (j.status === "refunded" && inRange(j.doneOn, from, to)) b.cRefund.push({ job: j, net: jobNet(j) });
+      if (j.status === "complete" && inRange(j.doneOn, from, to)) b.cDone.push({ job: j, gross: jobGross(j), net: jobNet(j) });
+      if (j.status === "refunded" && inRange(j.doneOn, from, to)) b.cRefund.push({ job: j, gross: jobGross(j) });
     });
-    b.consultIn = b.cIn.reduce(function (t, x) { return t + x.net; }, 0);
-    b.consultDone = b.cDone.reduce(function (t, x) { return t + x.net; }, 0);
+    b.consultIn = b.cIn.reduce(function (t, x) { return t + x.gross; }, 0);              // moved into Holding, in full
+    b.consultReleased = b.cDone.reduce(function (t, x) { return t + x.gross; }, 0);      // back out of Holding
+    b.consultDone = b.cDone.reduce(function (t, x) { return t + x.net; }, 0);            // after fees: what gets split
 
     b.expenses = Number(S.expenses[from + "|" + to]) || 0;
     b.classNet = b.paid - b.fees - b.faculty - b.topups;   // Quinta's, from classes
@@ -457,7 +462,7 @@ details.a-how{margin-top:10px}
     var facultyTotal = b.faculty + b.topups;
     if (facultyTotal) m.push({ from: "income", to: "faculty", cents: facultyTotal,
       why: money(b.faculty) + " for seats sold" + (b.topups ? " + " + money(b.topups) + " to bring " + b.sessions.length + " class" + (b.sessions.length > 1 ? "es" : "") + " up to the " + money(setting("floor")) + " floor" : "") });
-    var heldNet = b.consultIn - b.consultDone;
+    var heldNet = b.consultIn - b.consultReleased;
     if (heldNet > 0) m.push({ from: "income", to: "consulting", cents: heldNet, why: consultWhy(b) });
     if (heldNet < 0) m.push({ from: "consulting", to: "income", cents: -heldNet, why: consultWhy(b) });
     if (b.tax) m.push({ from: "income", to: "taxes", cents: b.tax, why: setting("taxPct") + "% of " + money(b.profit) + " profit" });
@@ -474,8 +479,8 @@ details.a-how{margin-top:10px}
   }
   function consultWhy(b) {
     var bits = [];
-    if (b.cIn.length) bits.push(money(b.consultIn) + " consulting received after fees (held until the job is done)");
-    if (b.cDone.length) bits.push(money(b.consultDone) + " released: " + b.cDone.map(function (x) { return esc(x.job.client || "a job"); }).join(", ") + " finished");
+    if (b.cIn.length) bits.push(money(b.consultIn) + " consulting received, held in full until the job is done (Operating covers the Stripe fee)");
+    if (b.cDone.length) bits.push(money(b.consultReleased) + " released: " + b.cDone.map(function (x) { return esc(x.job.client || "a job"); }).join(", ") + " finished");
     return bits.join("; ");
   }
   function opWhy(b) {
@@ -786,7 +791,7 @@ details.a-how{margin-top:10px}
             "<span class='a-muted'>fee</span><input class='a-in money' data-c='" + i + "." + which + ".fee' data-k='money' value='" + dollarsIn(x.fee) + "' placeholder='est.'>" +
             "<span class='a-muted'>paid</span><input class='a-in' type='date' data-c='" + i + "." + which + ".on' value='" + esc(x.on || "") + "'></div>";
         }
-        var held = j.status === "holding" ? net : 0;
+        var held = j.status === "holding" ? jobGross(j) : 0;
         return "<tr><td style='min-width:170px'><input class='a-in' data-c='" + i + ".client' value='" + esc(j.client || "") + "' placeholder='Client'><input class='a-in' style='margin-top:6px' data-c='" + i + ".note' value='" + esc(j.note || "") + "' placeholder='Note'></td>" +
           "<td>" + pm("dep", "amount") + "</td><td>" + pm("bal", "amount") + "</td>" +
           "<td style='min-width:140px'><select class='a-in' data-c='" + i + ".status'>" + ["holding", "complete", "refunded"].map(function (st) { return "<option value='" + st + "'" + (j.status === st ? " selected" : "") + ">" + { holding: "Holding", complete: "Complete", refunded: "Refunded" }[st] + "</option>"; }).join("") + "</select>" +
@@ -795,8 +800,9 @@ details.a-how{margin-top:10px}
           "<td class='n a-muted'>" + (j.status === "refunded" ? "Refunded: nothing split" : "Taxes " + money(s.tax, true) + "<br>Operating " + money(s.op, true) + "<br>Owner's Pay " + money(s.owner, true)) + "</td>" +
           "<td><button class='a-btn link' data-delc='" + i + "'>Remove</button></td></tr>";
       }).join("") + "</table></div>";
-    var holding = S.consulting.filter(function (j) { return j.status === "holding"; }).reduce(function (t, j) { return t + jobNet(j); }, 0);
-    h += "<div class='a-row' style='margin-top:12px'><button class='a-btn' type='button' id='addJob'>Add a job</button><span class='a-muted'>Consulting Holding should hold about " + money(holding) + " (jobs still Holding, after fees).</span></div>" +
+    var holding = S.consulting.filter(function (j) { return j.status === "holding"; }).reduce(function (t, j) { return t + jobGross(j); }, 0);
+    h += "<div class='a-row' style='margin-top:12px'><button class='a-btn' type='button' id='addJob'>Add a job</button><span class='a-muted'>Consulting Holding should hold " + money(holding) + " (everything paid on jobs still Holding).</span></div>" +
+      "<p class='a-note'>Leave a payment's <b>paid</b> date empty until the money arrives. Without a date it isn't counted anywhere.</p>" +
       "<p class='a-note'>The split on completion is shown on its own. On the Move money tab it's added to the period's profit, so spending is counted first. A Complete or Refunded job needs its date, or it won't appear in any batch.</p></div>";
     $("t-consulting").innerHTML = h;
 
@@ -825,7 +831,7 @@ details.a-how{margin-top:10px}
     PAY.forEach(function (p) { if (!p.refunded) facultyOwed += p.faculty; });
     SESSIONS.forEach(function (s) { facultyOwed += s.topup; });
     S.payouts.forEach(function (x) { facultyOwed -= Number(x.amt) || 0; });
-    var holding = S.consulting.filter(function (j) { return j.status === "holding"; }).reduce(function (t, j) { return t + jobNet(j); }, 0);
+    var holding = S.consulting.filter(function (j) { return j.status === "holding"; }).reduce(function (t, j) { return t + jobGross(j); }, 0);
     var expect = { faculty: facultyOwed, consulting: holding };
     var h = "<div class='a-card'><h2 class='a-h2'>Relay balances</h2><p class='a-help'>Type what each account shows in Relay today. The allocator can't read Relay from a web page, so these are what you enter. Income is checked before any move, so nothing is split that isn't there.</p>" +
       "<div class='a-scroll'><table><tr><th>Account</th><th>What it holds</th><th class='n'>In Relay</th><th>As of</th><th class='n'>Should hold</th><th class='n'>Difference</th></tr>";
