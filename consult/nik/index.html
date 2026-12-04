@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Before we meet | Quinta &amp; Co.</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400;1,6..96,500&family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../styles.css?v=7">
+<!-- ===========================================================================
+     PRIVATE CONSULTING SURVEY - Nik Sallie (3 Dec 2026). Hidden: not linked
+     anywhere, noindex, not in the sitemap. Erika sends the link herself.
+
+     Answers go to public.consult_survey (supabase/sql/2026-12-03-consult-survey.sql).
+     Visitors can only ADD a row. Nobody can read answers with the public key,
+     so this page holds nothing private. Erika reads them in the Supabase
+     dashboard. Never copy answers into this repo.
+
+     Answers also save in her browser as she types (localStorage), so she can
+     close the tab and come back. Add ?test to the URL to mark a row as a test.
+
+     To reuse for another client: copy this folder, change CLIENT and the
+     QUESTIONS list below. The table is shared and has a "client" column.
+     =========================================================================== -->
+<style>
+body{background:var(--cream)}
+.c-wrap{max-width:760px;margin:0 auto;padding:28px var(--edge) 80px}
+.c-top{display:flex;justify-content:center;padding:8px 0 22px;border-bottom:1px solid var(--line);margin-bottom:34px}
+.c-top img{height:42px;width:auto}
+.c-h1{font-weight:500;font-size:clamp(2rem,5vw,2.8rem);line-height:1.15;color:var(--moss);margin:10px 0 18px}
+.c-intro p{margin-bottom:14px}
+.c-meta{font-size:15px;color:#5A5E55}
+.c-sec{margin-top:46px}
+.c-sec h2{font-weight:500;font-size:1.6rem;color:var(--moss);margin:6px 0 4px}
+.c-why{font-size:15px;color:#5A5E55;margin-bottom:6px}
+.c-q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;margin-top:14px}
+.c-q > .c-qt{display:block;font-weight:500;font-size:17px;line-height:1.45;color:#20231F}
+.c-opt{font-size:13px;color:#8A8E83;font-weight:400}
+.c-help{display:block;font-size:14px;color:#5A5E55;margin-top:4px}
+.c-q input[type=text],.c-q input[type=email],.c-q input[type=date],.c-q textarea,.c-q select{width:100%;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--cream);color:var(--ink)}
+.c-q textarea{min-height:96px;resize:vertical}
+.c-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.c-choices label{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:15px;cursor:pointer;background:var(--cream)}
+.c-choices label:has(input:checked){border-color:var(--sage-deep);background:#EEF2EC}
+.c-choices input{accent-color:var(--sage-deep)}
+.c-row{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px;align-items:center;margin-top:10px}
+.c-row > span{font-size:15px}
+.c-row input,.c-row select{margin-top:0 !important}
+.c-scale{display:flex;gap:6px}
+.c-scale label{flex:1;text-align:center;padding:6px 0;border:1px solid var(--line);border-radius:8px;font-size:14px;cursor:pointer;background:var(--cream)}
+.c-scale label:has(input:checked){border-color:var(--sage-deep);background:#DFE7E0;font-weight:600}
+.c-scale input{position:absolute;opacity:0;pointer-events:none}
+.c-other{margin-top:8px !important}
+.c-tool{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.c-tool-name{font-family:var(--label);text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:var(--sage-deep)}
+@media(max-width:600px){.c-row{grid-template-columns:1fr;gap:4px}}
+.c-submit{margin-top:40px;text-align:center}
+.c-submit .btn{border:none;cursor:pointer;padding:16px 30px}
+.c-status{margin-top:14px;font-size:15px;min-height:1.4em}
+.c-status.err{color:#9C1519}
+.c-saved{font-size:13px;color:#8A8E83;margin-top:8px}
+.c-done{display:none;text-align:center;padding:40px 0}
+.c-done h2{font-weight:500;font-size:2rem;color:var(--moss);margin-bottom:12px}
+.c-fine{margin-top:50px;font-size:13px;color:#8A8E83;text-align:center}
+</style>
+</head>
+<body>
+<div class="c-wrap">
+  <div class="c-top"><img src="../../brand/logo-stacked-sage.svg" alt="Quinta &amp; Co." width="171" height="32"></div>
+
+  <div id="form-area">
+    <div class="c-intro">
+      <div class="label">Private consulting · before we meet</div>
+      <h1 class="c-h1">Your AI stack &amp; <em>webinar engine</em></h1>
+      <p>Nik, thanks for the great conversation. Before I put the proposal together, I'd like the details that will make our four hours count: what you already pay for, how you want the webinar to run, and where the limits are.</p>
+      <p>Answer what you know and skip what you don't. "Not sure" is a useful answer. Your answers save on this device as you go, so you can close the page and come back. Only I see what you send.</p>
+      <p class="c-meta">About 25 minutes · mostly quick picks</p>
+    </div>
+    <form id="survey" novalidate></form>
+    <div class="c-submit">
+      <button type="button" class="btn btn-solid" id="send">Send my answers</button>
+      <div class="c-status" id="status" role="status" aria-live="polite"></div>
+      <div class="c-saved" id="saved"></div>
+    </div>
+  </div>
+
+  <div class="c-done" id="done">
+    <div class="label">Received</div>
+    <h2>Thank you, <em>Nik</em>.</h2>
+    <p>I'll read everything and send your proposal within a few days. If you think of anything else, just reply to my email.</p>
+    <p style="margin-top:18px">Erika</p>
+  </div>
+
+  <p class="c-fine">Quinta &amp; Co. offers education and consulting. Nothing here is legal, tax or financial advice.</p>
+</div>
+
+<script src="../../js/supabase-2.110.1.min.js"></script>
+<script>
+(function () {
+  var CLIENT = "nik-sallie";
+  var STORE = "quinta-consult-" + CLIENT;
+  var TEST = /[?&]test\b/.test(location.search);
+
+  // type: text | long | date | choice | multi | rows (short text per item) | scale (1-5 per item) | rank
+  // "other: true" adds a write-in box. "opt: true" marks optional.
+  var QUESTIONS = [
+    { sec: "About you", why: "So I know who sent this." , items: [
+      { id: "name", type: "text", q: "Your name" },
+      { id: "email", type: "text", q: "Best email for the proposal" }
+    ]},
+    { sec: "Priorities", why: "Three businesses, four hours. This decides which one the system serves first.", items: [
+      { id: "rank", type: "rank", q: "Rank your businesses by where you want marketing working first in 2027.",
+        opts: ["Tastemakers Legal", "Teaching (Trademark Matriarch)", "Malachite & Moon Consulting"] },
+      { id: "tm_now", type: "text", q: "You mentioned a goal of 5–6 trademark applications a month (about $30k). Roughly where are you today, per month?" },
+      { id: "sources", type: "multi", q: "Where do new trademark clients come from today? Pick all that apply.", other: true,
+        help: "Think about your last 10 or so clients. How did each one first hear about you?",
+        otherPh: "Somewhere not listed? Type it here (e.g. a podcast you guested on, a directory, a networking group)",
+        opts: ["Referrals", "Webinars / talks", "Social", "Google / website", "Speaking & events", "Quinta classes"] },
+      { id: "biggest_source", type: "text", q: "Which one of those brings the most?" },
+      { id: "success_90", type: "long", q: "90 days after our session, what would tell you this was worth it?" }
+    ]},
+    { sec: "Your current tools", why: "So the plan builds on what you already pay for instead of adding more subscriptions.", items: [
+      { id: "sites", type: "rows", q: "For each brand: what is the website built on, and who hosts it?",
+        help: "e.g. Squarespace, Wix, WordPress, Showit, Kajabi, or \"no site yet\"",
+        opts: ["Tastemakers Legal", "Trademark Matriarch", "Malachite & Moon"] },
+      { id: "domains", type: "text", q: "Where are your domains registered? (GoDaddy, Squarespace, Cloudflare…)" },
+      { id: "email_host", type: "choice", q: "Your business email runs on:", other: true,
+        opts: ["Google Workspace", "Microsoft 365 / Outlook", "Not sure"] },
+      { id: "list_tool", type: "text", q: "Email list or newsletter tool today, and roughly how many contacts?" },
+      { id: "crm", type: "text", q: "Where do contacts and leads live? (a CRM, a spreadsheet, practice software like Clio or MyCase, nowhere yet)" },
+      { id: "acuity", type: "multi", q: "Your booking link runs on Acuity. Which of these are connected to it?",
+        help: "Connected means it happens inside Acuity, or Acuity sends it there on its own.",
+        opts: ["Payments", "Intake forms", "Your calendar", "Zoom links", "Reminder emails or texts", "None of these", "Not sure"] },
+      { id: "acuity_else", type: "long", q: "For anything NOT connected to Acuity: where does it happen instead?",
+        help: "e.g. \"Payments: LawPay invoice I send by hand. Intake: Google Form. Calendar: Outlook.\"" },
+      { id: "zoom", type: "text", q: "Your webinars run on Zoom. Which Zoom plan, and do you want to keep it?" },
+      { id: "payments", type: "text", q: "How do clients and students pay you? (Stripe, LawPay, Square, Acuity, Kajabi…)" },
+      { id: "social", type: "multi", q: "Which social channels matter to you?", other: true,
+        opts: ["LinkedIn", "Instagram", "Facebook", "TikTok", "YouTube", "Threads"] },
+      { id: "scheduler", type: "text", q: "Do you use a social scheduler? Which one?" },
+      { id: "cancel", type: "text", q: "Any tools you pay for and would happily cancel?", opt: true }
+    ]},
+    { sec: "AI today", why: "So we start where you are, not at the beginning.", items: [
+      { id: "ai_tools", type: "tools", q: "For each AI tool you use: which plan, how comfortable you are with it, and what you use it for.",
+        help: "Skip any you don't use. Comfort: 1 = just signed up, 5 = could teach it.",
+        opts: ["Claude", "ChatGPT", "Gemini", "Copilot", "Fathom", "Other (name it below)"] },
+      { id: "done_since", type: "multi", q: "Since our call, which of these are done?",
+        opts: ["Claude paid plan bought", "Brand guides / business info added to a Claude Project", "Claude in Chrome installed", "Brevo account created", "None yet"] },
+      { id: "self_rate", type: "scale", q: "Rate yourself, 1 = new to it, 5 = could teach it.",
+        opts: ["Writing prompts that get usable output", "Claude Projects and memory", "Connecting AI to other apps", "Reading or editing code Claude writes", "GitHub", "Email automation (sequences, tags, segments)"] },
+      { id: "ai_letdown", type: "long", q: "Tell me about a time AI let you down or wasted your time.", opt: true },
+      { id: "chrome_tm", type: "long", q: "What do you want Claude in Chrome to do inside your trademark software? Which software is it?" }
+    ]},
+    { sec: "The webinar funnel", why: "This is the build. These answers become the funnel map we work from in the session.", items: [
+      { id: "webinars", type: "rows", q: "List each webinar you run or plan to run, one per line.",
+        help: "For each: topic, who it's for, which business it sells for, and how often it runs (one-off, monthly, on demand…).",
+        ph: "e.g. Trademark 101 · new founders · Tastemakers Legal · monthly",
+        opts: ["Webinar 1", "Webinar 2", "Webinar 3", "Webinar 4", "Webinar 5"] },
+      { id: "next_date", type: "text", q: "Next webinar dates already set, if any", opt: true },
+      { id: "past_numbers", type: "text", q: "Past webinars: about how many registered, how many showed up, how many bought?", opt: true },
+      { id: "end_action", type: "multi", q: "What should attendees do at the end?", other: true,
+        opts: ["Book a consult", "Start a trademark application", "Buy a course", "Join a workshop", "Join Malachite & Moon"] },
+      { id: "sequence", type: "long", q: "Map the messages you want, as far as you know them.",
+        help: "Example: confirmation → 1 week before → 1 day → 1 hour → replay for no-shows → offer for attendees" },
+      { id: "rules", type: "long", q: "You said late sign-ups should only get the last emails. Any other rules?",
+        help: "e.g. stop emails once someone books, a different path for past clients" },
+      { id: "assets", type: "multi", q: "What do you already have that we can reuse?", help: "Links are welcome in the box below.",
+        opts: ["Webinar slides", "Past recording", "Email copy", "Landing page", "Nothing yet"] },
+      { id: "asset_links", type: "long", q: "Links to any of those", opt: true }
+    ]},
+    { sec: "Brand & voice", why: "Claude writes in your voice only if it has your material to learn from.", items: [
+      { id: "style_guides", type: "multi", q: "Which brands have a written style guide or brand book?",
+        opts: ["Tastemakers Legal", "Trademark Matriarch", "Malachite & Moon", "None written down"] },
+      { id: "voice", type: "long", q: "Paste or link 2–3 pieces of writing that sound most like you (emails, posts, a page).", opt: true }
+    ]},
+    { sec: "Client confidentiality", why: "We set the rules for client information before any tool touches real data. On the day, we practice on made-up examples.", items: [
+      { id: "never_ai", type: "long", q: "What client information must never go into an AI tool or marketing system?" },
+      { id: "ad_rules", type: "long", q: "Do any marketing messages (webinar emails, texts, ads) need review or filing under attorney advertising rules in your state? You know this better than I do, so tell me what we need to plan around." }
+    ]},
+    { sec: "Texting", why: "Business texting in the US needs permission and carrier registration (10DLC), which can take days to weeks. This decides whether texts are part of the session or come after.", items: [
+      { id: "sms_now", type: "text", q: "Do you text clients or prospects today? From what number or tool?" },
+      { id: "sms_consent", type: "choice", q: "Do you collect permission to text on any form now?", opts: ["Yes", "No", "Not sure"] }
+    ]},
+    { sec: "Who runs it afterward", why: "My goal is that you leave owning this.", items: [
+      { id: "hours", type: "choice", q: "Hours per week you (or someone) can give marketing in 2027:", opts: ["Under 2", "2–5", "5–10", "10+"] },
+      { id: "team", type: "text", q: "Who else touches your marketing (VA, assistant, designer, paralegal)? Should they join the session?" },
+      { id: "build_mode", type: "choice", q: "Which fits best?",
+        opts: ["Teach me to build and run it", "Build the core with me, then teach me to run it"] }
+    ]},
+    { sec: "Logistics & tech check", why: "So nothing on the day is lost to passwords and installs.", items: [
+      { id: "computer", type: "choice", q: "Computer you'll use:", opts: ["Mac", "Windows", "Both"] },
+      { id: "browser", type: "choice", q: "Main browser:", other: true, opts: ["Chrome", "Safari", "Edge"] },
+      { id: "screens", type: "choice", q: "We'll meet on video. Will you have a second screen (or a laptop plus a monitor), so you can watch me and work at the same time?", opts: ["Yes", "No", "I can borrow one"] },
+      { id: "dates", type: "multi", q: "Which times work for our 4-hour video session? Tick every one that works.",
+        help: "All times Central.",
+        opts: ["Wed, Dec 16 · 9 am – 1 pm", "Thu, Dec 17 · 9 am – 1 pm", "Thu, Dec 17 · 1 – 5 pm", "None of these work"] },
+      { id: "dates_note", type: "text", q: "If none work, what would?", opt: true },
+      { id: "logins", type: "multi", q: "Which of these can you log in to yourself today? (Your own login, not a shared one.)",
+        opts: ["Claude", "Website host", "Domain registrar", "Zoom", "Acuity", "Email tool / Brevo", "Payments", "GitHub", "Cloudflare"] },
+      { id: "anything", type: "long", q: "Anything else I should know, or anything you're worried about?", opt: true }
+    ]}
+  ];
+
+  var form = document.getElementById("survey");
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---------- render ----------
+  var n = 0, html = "";
+  QUESTIONS.forEach(function (s, si) {
+    html += '<section class="c-sec"><div class="label">Part ' + (si + 1) + '</div><h2>' + esc(s.sec) + '</h2><p class="c-why">' + esc(s.why) + '</p>';
+    s.items.forEach(function (it) {
+      n++;
+      var head = '<span class="c-qt">' + esc(it.q) + (it.opt ? ' <span class="c-opt">(optional)</span>' : "") + "</span>" +
+                 (it.help ? '<span class="c-help">' + esc(it.help) + "</span>" : "");
+      var body = "";
+      if (it.type === "text") body = '<input type="text" name="' + it.id + '"' + (it.id === "email" ? ' inputmode="email" autocomplete="email"' : it.id === "name" ? ' autocomplete="name"' : "") + ">";
+      else if (it.type === "long") body = '<textarea name="' + it.id + '"></textarea>';
+      else if (it.type === "date") body = '<input type="date" name="' + it.id + '">';
+      else if (it.type === "choice" || it.type === "multi") {
+        var t = it.type === "choice" ? "radio" : "checkbox";
+        body = '<div class="c-choices">' + it.opts.map(function (o) {
+          return '<label><input type="' + t + '" name="' + it.id + '" value="' + esc(o) + '">' + esc(o) + "</label>";
+        }).join("") + "</div>";
+        if (it.other) body += '<input type="text" class="c-other" name="' + it.id + '__other" placeholder="' + esc(it.otherPh || "Something else? Type it here") + '">';
+      } else if (it.type === "rows") {
+        body = it.opts.map(function (o, i) {
+          return '<div class="c-row"><span>' + esc(o) + '</span><input type="text" name="' + it.id + "__" + i + '" aria-label="' + esc(o) + '"' + (it.ph ? ' placeholder="' + esc(it.ph) + '"' : "") + '></div>';
+        }).join("");
+      } else if (it.type === "scale") {
+        body = it.opts.map(function (o, i) {
+          var b = "";
+          for (var k = 1; k <= 5; k++) b += '<label><input type="radio" name="' + it.id + "__" + i + '" value="' + k + '">' + k + "</label>";
+          return '<div class="c-row"><span>' + esc(o) + '</span><div class="c-scale" role="radiogroup" aria-label="' + esc(o) + '">' + b + "</div></div>";
+        }).join("");
+      } else if (it.type === "tools") {
+        body = it.opts.map(function (o, i) {
+          var b = "";
+          for (var k = 1; k <= 5; k++) b += '<label><input type="radio" name="' + it.id + "__" + i + '__comfort" value="' + k + '">' + k + "</label>";
+          var nm = it.id + "__" + i;
+          return '<div class="c-tool"><div class="c-tool-name">' + esc(o) + '</div>' +
+            '<div class="c-row"><span>Plan</span><input type="text" name="' + nm + '__plan" placeholder="e.g. Pro, free, through work"></div>' +
+            '<div class="c-row"><span>Comfort</span><div class="c-scale" role="radiogroup" aria-label="Comfort with ' + esc(o) + '">' + b + '</div></div>' +
+            '<div class="c-row"><span>I use it for</span><input type="text" name="' + nm + '__use" placeholder="e.g. drafting emails, research, social captions"></div></div>';
+        }).join("");
+      } else if (it.type === "rank") {
+        body = it.opts.map(function (o, i) {
+          var sel = '<option value="">—</option>' + it.opts.map(function (_, k) { return '<option value="' + (k + 1) + '">' + (k + 1) + "</option>"; }).join("");
+          return '<div class="c-row"><span>' + esc(o) + '</span><select name="' + it.id + "__" + i + '" aria-label="Rank for ' + esc(o) + '">' + sel + "</select></div>";
+        }).join("");
+      }
+      html += '<div class="c-q">' + head + body + "</div>";
+    });
+    html += "</section>";
+  });
+  form.innerHTML = html;
+
+  // ---------- collect answers into a readable object ----------
+  function val(name) { var el = form.elements[name]; return el ? (el.value || "").trim() : ""; }
+  function collect() {
+    var out = {};
+    QUESTIONS.forEach(function (s) {
+      s.items.forEach(function (it) {
+        var v;
+        if (it.type === "multi") {
+          v = [].slice.call(form.querySelectorAll('input[name="' + it.id + '"]:checked')).map(function (x) { return x.value; });
+          var o = val(it.id + "__other"); if (o) v.push("Other: " + o);
+          if (!v.length) v = null;
+        } else if (it.type === "choice") {
+          var c = form.querySelector('input[name="' + it.id + '"]:checked');
+          v = c ? c.value : "";
+          var oc = val(it.id + "__other"); if (oc) v = v ? v + " / Other: " + oc : "Other: " + oc;
+          v = v || null;
+        } else if (it.type === "rows" || it.type === "rank") {
+          v = {}; var any = false;
+          it.opts.forEach(function (o, i) { var x = val(it.id + "__" + i); if (x) { v[o] = it.type === "rank" ? +x : x; any = true; } });
+          if (!any) v = null;
+        } else if (it.type === "tools") {
+          v = {}; var anyT = false;
+          it.opts.forEach(function (o, i) {
+            var nm = it.id + "__" + i, row = {};
+            var pl = val(nm + "__plan"); if (pl) row.plan = pl;
+            var cf = form.querySelector('input[name="' + nm + '__comfort"]:checked'); if (cf) row.comfort = +cf.value;
+            var us = val(nm + "__use"); if (us) row.uses = us;
+            if (Object.keys(row).length) { v[o] = row; anyT = true; }
+          });
+          if (!anyT) v = null;
+        } else if (it.type === "scale") {
+          v = {}; var anyS = false;
+          it.opts.forEach(function (o, i) { var c2 = form.querySelector('input[name="' + it.id + "__" + i + '"]:checked'); if (c2) { v[o] = +c2.value; anyS = true; } });
+          if (!anyS) v = null;
+        } else v = val(it.id) || null;
+        if (v !== null) out[it.id] = { q: it.q, a: v };
+      });
+    });
+    return out;
+  }
+  window.__collect = collect; // for checking in the browser console
+
+  // ---------- autosave on this device ----------
+  var savedEl = document.getElementById("saved");
+  function saveLocal() {
+    var data = {};
+    [].forEach.call(form.elements, function (el) {
+      if (!el.name) return;
+      if (el.type === "checkbox" || el.type === "radio") { if (el.checked) (data[el.name] = data[el.name] || []).push(el.value); }
+      else if (el.value) data[el.name] = el.value;
+    });
+    try { localStorage.setItem(STORE, JSON.stringify(data)); savedEl.textContent = "Saved on this device"; } catch (e) {}
+  }
+  function loadLocal() {
+    var data; try { data = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
+    if (!data) return;
+    [].forEach.call(form.elements, function (el) {
+      if (!el.name || !(el.name in data)) return;
+      if (el.type === "checkbox" || el.type === "radio") el.checked = data[el.name].indexOf(el.value) > -1;
+      else el.value = data[el.name];
+    });
+    savedEl.textContent = "Welcome back. Your earlier answers are filled in.";
+  }
+  loadLocal();
+  var t; form.addEventListener("input", function () { clearTimeout(t); t = setTimeout(saveLocal, 400); });
+  form.addEventListener("change", saveLocal);
+
+  // ---------- send ----------
+  var sb = supabase.createClient("https://pmpaslevwimofohirves.supabase.co", "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf");
+  var btn = document.getElementById("send"), status = document.getElementById("status");
+  btn.addEventListener("click", async function () {
+    var answers = collect();
+    var name = val("name"), email = val("email");
+    status.className = "c-status";
+    if (!name && !email) { status.className = "c-status err"; status.textContent = "Please add your name or email at the top so I know who this is from."; form.elements.name.focus(); return; }
+    if (Object.keys(answers).length < 5) { status.className = "c-status err"; status.textContent = "Looks like most of this is still blank. Answer what you can, then send."; return; }
+    btn.disabled = true; status.textContent = "Sending…";
+    var res = await sb.from("consult_survey").insert({
+      client: TEST ? CLIENT + "-test" : CLIENT,
+      respondent: name || null,
+      email: email || null,
+      answers: answers,
+      user_agent: navigator.userAgent.slice(0, 300)
+    });
+    if (res.error) {
+      btn.disabled = false;
+      status.className = "c-status err";
+      status.textContent = "That didn't go through. Your answers are still saved here. Please try again, or email erika@quintaand.co.";
+      console.error(res.error);
+      return;
+    }
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    document.getElementById("form-area").style.display = "none";
+    document.getElementById("done").style.display = "block";
+    window.scrollTo(0, 0);
+  });
+})();
+</script>
+</body>
+</html>
