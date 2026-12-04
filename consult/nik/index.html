@@ -18,6 +18,9 @@
      so this page holds nothing private. Erika reads them in the Supabase
      dashboard. Never copy answers into this repo.
 
+     Visits log to public.link_clicks as link 'consult-nik', src 'opened' or
+     'started' (no answers, just the time). ?test visits get '-test'.
+
      Answers also save in her browser as she types (localStorage), so she can
      close the tab and come back. Add ?test to the URL to mark a row as a test.
 
@@ -325,6 +328,21 @@ body{background:var(--cream)}
 
   // ---------- send ----------
   var sb = supabase.createClient("https://pmpaslevwimofohirves.supabase.co", "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf");
+  // ---------- visit tracking: "opened" on load, "started" on first input ----------
+  // One row each in public.link_clicks (link = "consult-nik"). Records THAT the
+  // page was opened or started, never what was typed. ?test visits are tagged.
+  function ping(what) {
+    try {
+      sb.from("link_clicks").insert({ link: "consult-nik", src: what + (TEST ? "-test" : ""), referrer: (document.referrer || "").slice(0, 500) || null })
+        .then(function () {}, function () {});
+    } catch (e) {}
+  }
+  ping("opened");
+  var started = false;
+  function onFirst() { if (started) return; started = true; ping("started"); }
+  form.addEventListener("input", onFirst);
+  form.addEventListener("change", onFirst);
+
   var btn = document.getElementById("send"), status = document.getElementById("status");
   btn.addEventListener("click", async function () {
     var answers = collect();
