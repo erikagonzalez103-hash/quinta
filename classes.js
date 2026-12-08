@@ -361,7 +361,7 @@ const QUINTA_CLASSES = [
   },
   {
     slug: "trademarks", track: "foundations", phase: "Build to last", phaseNum: "03", stage: "Up and running",
-    open: true,               // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
+    open: false, soon: true,  // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
     name: "Trademark Matriarch",   // renamed by Nik, 15 Oct (was "Trademarks"); slug and URL stay "trademarks"
     teacher: "Nik Sallie",   // has a teacher = "Open now" on the hub, dates or not (Erika, 13 Nov)
     price: 299,
