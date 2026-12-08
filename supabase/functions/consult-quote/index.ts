@@ -126,6 +126,7 @@ serve(async (req) => {
 
     // To the visitor
     let emailed = false;
+    let emailError = "";
     if (recent < 3) {
       const r = await send({
         to: [email], reply_to: ERIKA,
@@ -138,7 +139,7 @@ serve(async (req) => {
           `<p style="margin:24px 0 0;color:#8A8E83;font-size:12px">Quinta &amp; Co. offers education and consulting. Nothing here is legal, tax or financial advice.</p>`),
       });
       emailed = r.ok;
-      if (!r.ok) console.error("visitor email failed", r.status, await r.text());
+      if (!r.ok) { emailError = r.status + " " + (await r.text()).slice(0, 300); console.error("visitor email failed", emailError); }
     }
 
     // To Erika
@@ -157,7 +158,7 @@ serve(async (req) => {
     });
     if (!r2.ok) console.error("Erika email failed", r2.status, await r2.text());
 
-    return json({ quote, emailed });
+    return json(test && emailError ? { quote, emailed, email_error: emailError } : { quote, emailed });
   } catch (err) {
     console.error(err);
     return json({ error: "server" }, 500);
