@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Get a consulting quote | Quinta &amp; Co.</title>
+<meta name="description" content="Answer ten quick questions and get a ballpark quote for AI consulting with Quinta &amp; Co., plus what you'll learn.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400;1,6..96,500&family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../styles.css?v=7">
+<!-- ===========================================================================
+     CONSULTING QUOTE TOOL (8 Dec 2026). Not linked anywhere yet, noindex.
+     Erika sends the link herself.
+
+     The visitor answers 10 questions; the quote is worked out on the server
+     (supabase/functions/consult-quote), which also saves the answers to
+     public.consult_survey (client "quote") and emails the visitor and Erika.
+     Prices and package rules: supabase/functions/consult-quote/rules.js.
+
+     Friends & colleagues rate: send the private link  /consult/quote/?k=KEY
+     where KEY is the FRIENDS_QUOTE_KEY secret set on the function. Without a
+     correct key the page shows public prices.
+
+     ?test marks a row as a test. On this computer (localhost) the page works
+     the quote out itself and saves/emails nothing, unless you add ?live.
+     =========================================================================== -->
+<style>
+body{background:var(--cream)}
+.c-wrap{max-width:760px;margin:0 auto;padding:28px var(--edge) 80px}
+.c-top{display:flex;justify-content:center;padding:8px 0 22px;border-bottom:1px solid var(--line);margin-bottom:34px}
+.c-top img{height:42px;width:auto}
+.c-h1{font-weight:500;font-size:clamp(2rem,5vw,2.8rem);line-height:1.15;color:var(--moss);margin:10px 0 18px}
+.c-intro p{margin-bottom:14px}
+.c-meta{font-size:15px;color:#5A5E55}
+.c-q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;margin-top:14px}
+.c-qt{display:block;font-weight:500;font-size:17px;line-height:1.45;color:#20231F}
+.c-help{display:block;font-size:14px;color:#5A5E55;margin-top:4px}
+.c-num{font-family:var(--label);font-size:12px;letter-spacing:.14em;color:var(--sage-deep);margin-right:6px}
+.c-q input[type=text],.c-q input[type=email],.c-q textarea{width:100%;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--cream);color:var(--ink)}
+.c-q textarea{min-height:80px;resize:vertical}
+.c-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.c-choices label{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:15px;cursor:pointer;background:var(--cream)}
+.c-choices label:has(input:checked){border-color:var(--sage-deep);background:#EEF2EC}
+.c-choices input{accent-color:var(--sage-deep)}
+.c-hide{display:none}
+.c-submit{margin-top:36px;text-align:center}
+.c-submit .btn{border:none;cursor:pointer;padding:16px 30px}
+.c-status{margin-top:14px;font-size:15px;min-height:1.4em}
+.c-status.err{color:#9C1519}
+.c-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* result */
+#result{display:none}
+.r-h{font-weight:500;font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.2;color:var(--moss);margin:8px 0 10px}
+.r-ball{background:#F1F3EC;border-left:3px solid var(--sage-deep);padding:12px 16px;border-radius:4px;font-size:15px;margin:16px 0 8px}
+.r-cards{display:grid;gap:14px;margin-top:18px}
+.r-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+.r-card h3{font-weight:500;font-size:1.35rem;color:var(--moss);margin:4px 0 2px}
+.r-len{font-size:14px;color:#5A5E55}
+.r-price{font-family:'Bodoni Moda',serif;font-size:1.9rem;color:var(--ink);margin:10px 0 6px}
+.r-price small{font-family:inherit;font-size:14px;color:#5A5E55}
+.r-tag{display:inline-block;font-family:var(--label);font-size:11px;letter-spacing:.14em;text-transform:uppercase;background:#EEF2EC;color:var(--sage-deep);padding:4px 8px;border-radius:3px;margin-bottom:4px}
+.r-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
+.r-tier{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center;font-size:14px}
+.r-tier b{display:block;font-size:16px;color:var(--ink)}
+.r-tier.on{border-color:var(--sage-deep);background:#EEF2EC}
+@media(max-width:560px){.r-tiers{grid-template-columns:1fr}}
+.r-sec{margin-top:34px}
+.r-sec h2{font-weight:500;font-size:1.5rem;color:var(--moss);margin:4px 0 8px}
+.r-sec ul{padding-left:20px}
+.r-sec li{margin-bottom:6px}
+.r-note{margin-top:12px}
+.r-preview{background:#FFF6E0;border:1px solid #E8D29A;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:18px}
+.c-fine{margin-top:50px;font-size:13px;color:#8A8E83;text-align:center}
+</style>
+</head>
+<body>
+<div class="c-wrap">
+  <div class="c-top"><img src="../../brand/logo-stacked-sage.svg" alt="Quinta &amp; Co." width="171" height="32"></div>
+
+  <div id="form-area">
+    <div class="c-intro">
+      <div class="label">Private consulting · ballpark quote</div>
+      <h1 class="c-h1">What would it take to <em>get you set up?</em></h1>
+      <p>Answer a few quick questions and you'll see a ballpark price on the next screen, plus what we'd work on together. A copy goes to your inbox.</p>
+      <p class="c-meta">About 3 minutes · mostly quick picks</p>
+    </div>
+
+    <form id="quote" novalidate>
+      <div class="c-q">
+        <span class="c-qt">Have we worked together before?</span>
+        <div class="c-choices">
+          <label><input type="radio" name="returning" value="no">No, this is my first time</label>
+          <label><input type="radio" name="returning" value="yes">Yes, I'm a past client with a new project</label>
+        </div>
+      </div>
+
+      <div class="c-q">
+        <span class="c-qt">About you</span>
+        <input type="text" name="name" placeholder="Your name" autocomplete="name" aria-label="Your name">
+        <input type="email" name="email" placeholder="Email (your quote is sent here)" autocomplete="email" inputmode="email" aria-label="Email">
+        <input type="text" name="business" placeholder="Business name" autocomplete="organization" aria-label="Business name">
+      </div>
+
+      <div id="questions"></div>
+
+      <div class="c-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    </form>
+
+    <div class="c-submit">
+      <button type="button" class="btn btn-solid" id="go">See my quote</button>
+      <div class="c-status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div id="result" aria-live="polite"></div>
+
+  <p class="c-fine">Quinta &amp; Co. offers education and consulting. Nothing here is legal, tax or financial advice.</p>
+</div>
+
+<script type="module">
+import { buildQuote } from "../../supabase/functions/consult-quote/rules.js";
+
+const FN = "https://pmpaslevwimofohirves.supabase.co/functions/v1/consult-quote";
+const REST = "https://pmpaslevwimofohirves.supabase.co/rest/v1";
+const PUBLIC_KEY = "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf"; // public by design
+const params = new URLSearchParams(location.search);
+const TEST = params.has("test");
+const KEY = params.get("k") || "";
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !params.has("live");
+
+// type: text | long | choice | multi. "skipIfReturning" hides it for past clients.
+// Answer values are the codes rules.js expects.
+const QUESTIONS = [
+  { id: "about", type: "long", skipIfReturning: true, q: "What does your business do?", help: "A sentence or two is plenty." },
+  { id: "people", type: "choice", q: "How many people would take part?",
+    opts: [["1", "Just me"], ["2-3", "2–3"], ["4-6", "4–6"], ["7+", "7 or more"]] },
+  { id: "location", type: "choice", q: "Where are you?",
+    opts: [["dallas", "Dallas area"], ["texas", "Elsewhere in Texas"], ["outside", "Outside Texas"], ["virtual", "Anywhere. I only want to meet by video"]] },
+  { id: "ai", type: "choice", q: "How would you describe your AI use today?",
+    opts: [["never", "Never used it"], ["tried", "Tried ChatGPT or Claude a few times"], ["weekly", "Use it most weeks"], ["built", "I've built my own workflows"]] },
+  { id: "tools", type: "multi", skipIfReturning: true, q: "Which tools does your business run on?", help: "Pick all that apply.", other: true,
+    opts: [["google", "Gmail / Google"], ["microsoft", "Outlook / Microsoft 365"], ["accounting", "QuickBooks or Xero"], ["crm", "A CRM"], ["canva", "Canva"]] },
+  { id: "tasks", type: "multi", q: "Which tasks eat up your time?", help: "Pick all that apply.",
+    opts: [["email", "Email"], ["social", "Social posts & marketing"], ["books", "Bookkeeping & receipts"], ["followup", "Client follow-up"], ["docs", "Proposals & documents"], ["schedule", "Scheduling"], ["research", "Research"]] },
+  { id: "goal", type: "long", q: "When we're done, what would you most like to be able to do yourself?" },
+  { id: "looking", type: "choice", q: "What are you looking for?",
+    opts: [["one", "One session"], ["ongoing", "Ongoing help"], ["unsure", "Not sure yet"]] },
+  { id: "mode", type: "choice", q: "Do you want to learn to do it yourself, or have it done for you?",
+    opts: [["learn", "Learn it myself"], ["done", "Have it done for me"], ["mix", "A bit of both"]] },
+  { id: "timing", type: "choice", q: "When would you like to start?",
+    opts: [["month", "This month"], ["soon", "In the next 1–3 months"], ["exploring", "Just exploring"]] },
+];
+
+const form = document.getElementById("quote");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- render the questions ----------
+document.getElementById("questions").innerHTML = QUESTIONS.map((it) => {
+  let body = "";
+  if (it.type === "long") body = `<textarea name="${it.id}"></textarea>`;
+  else {
+    const t = it.type === "choice" ? "radio" : "checkbox";
+    body = `<div class="c-choices">` + it.opts.map(([v, l]) =>
+      `<label><input type="${t}" name="${it.id}" value="${v}">${esc(l)}</label>`).join("") + `</div>`;
+    if (it.other) body += `<input type="text" name="${it.id}__other" placeholder="Something else? Type it here">`;
+  }
+  return `<div class="c-q" data-q="${it.id}"${it.skipIfReturning ? " data-skip" : ""}>` +
+    `<span class="c-qt"><span class="c-num"></span>${esc(it.q)}</span>` +
+    (it.help ? `<span class="c-help">${esc(it.help)}</span>` : "") + body + `</div>`;
+}).join("");
+
+// ---------- past clients skip the background questions ----------
+function isReturning() { return form.querySelector('input[name="returning"]:checked')?.value === "yes"; }
+function renumber() {
+  const ret = isReturning();
+  let n = 0;
+  form.querySelectorAll(".c-q[data-q]").forEach((el) => {
+    const hide = ret && el.hasAttribute("data-skip");
+    el.classList.toggle("c-hide", hide);
+    if (!hide) el.querySelector(".c-num").textContent = ++n;
+  });
+}
+form.addEventListener("change", (e) => { if (e.target.name === "returning") renumber(); });
+renumber();
+
+// ---------- collect ----------
+const val = (n) => (form.elements[n]?.value || "").trim();
+const picked = (n) => [...form.querySelectorAll(`input[name="${n}"]:checked`)].map((x) => x.value);
+function collect() {
+  const ret = isReturning();
+  const codes = { returning: ret };      // what rules.js reads
+  const readable = {};                    // what Erika reads in her email
+  QUESTIONS.forEach((it) => {
+    if (ret && it.skipIfReturning) return;
+    let code, text;
+    if (it.type === "long") { code = text = val(it.id) || null; }
+    else if (it.type === "choice") {
+      code = picked(it.id)[0] || null;
+      text = code ? it.opts.find((o) => o[0] === code)[1] : null;
+    } else {
+      code = picked(it.id);
+      text = code.map((c) => it.opts.find((o) => o[0] === c)[1]);
+      const o = it.other ? val(it.id + "__other") : "";
+      if (o) text.push("Other: " + o);
+      if (!text.length) text = null;
+    }
+    codes[it.id] = code;
+    if (text) readable[it.id] = { q: it.q, a: text };
+  });
+  return { codes, readable };
+}
+
+// ---------- visit tracking (that the page was opened/started, never what was typed) ----------
+function ping(what) {
+  if (LOCAL) return;
+  fetch(REST + "/link_clicks", {
+    method: "POST",
+    headers: { apikey: PUBLIC_KEY, Authorization: "Bearer " + PUBLIC_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ link: "consult-quote", src: what + (TEST ? "-test" : ""), referrer: (document.referrer || "").slice(0, 500) || null }),
+  }).catch(() => {});
+}
+ping("opened");
+let started = false;
+const onFirst = () => { if (!started) { started = true; ping("started"); } };
+form.addEventListener("input", onFirst);
+form.addEventListener("change", onFirst);
+
+// ---------- show the quote ----------
+function show(q, opts) {
+  const card = (p) => `<div class="r-card">${p.tag ? `<span class="r-tag">${esc(p.tag)}</span>` : ""}` +
+    `<h3>${esc(p.name)}</h3><div class="r-len">${esc(p.length)}</div>` +
+    `<div class="r-price">${esc(p.price)} <small>ballpark</small></div><p>${esc(p.detail)}</p></div>`;
+  const ret = q.retainer ? `<div class="r-card"><h3>${esc(q.retainer.name)}</h3><div class="r-len">${esc(q.retainer.length)}</div>` +
+    `<div class="r-tiers">` + q.retainer.tiers.map((t) =>
+      `<div class="r-tier${t.suggested ? " on" : ""}">${t.suggested ? '<span class="r-tag">Suggested</span>' : ""}<b>${t.hours} hours</b>${esc(t.price)}<br><span class="r-len">${esc(t.save)}</span></div>`).join("") +
+    `</div><p>${esc(q.retainer.detail)}</p></div>` : "";
+  const el = document.getElementById("result");
+  el.innerHTML =
+    (opts.preview ? `<div class="r-preview"><b>Preview on this computer.</b> Nothing was saved or emailed.${opts.friendsGuess ? " Friends rate shown because the link has ?k= (the real page checks the key)." : ""}</div>` : "") +
+    `<div class="label">Your ballpark quote</div>` +
+    `<h2 class="r-h">${esc(q.headline)}</h2>` +
+    `<div class="r-ball">${esc(q.ballpark)}</div>` +
+    `<div class="r-cards">${q.packages.map(card).join("")}</div>` +
+    (ret ? `<div class="r-sec"><div class="label">If you'd like ongoing help</div>${ret}</div>` : "") +
+    `<div class="r-sec"><div class="label">What you'll learn</div><h2>What we'd work on</h2><ul>${q.learn.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` +
+    q.notes.map((n) => `<p class="r-note">${esc(n)}</p>`).join("") + `</div>` +
+    `<div class="r-sec"><div class="label">Next step</div><h2>Let's talk it through</h2>` +
+    `<p>${opts.emailed ? "A copy of this quote is on its way to your inbox. " : ""}Reply to that email, or write to <a href="mailto:erika@quintaand.co">erika@quintaand.co</a>, and we'll set up a 20-minute call to confirm the details and your final price.</p>` +
+    `<p style="margin-top:14px">Erika</p></div>`;
+  document.getElementById("form-area").style.display = "none";
+  el.style.display = "block";
+  window.scrollTo(0, 0);
+}
+
+// ---------- submit ----------
+const btn = document.getElementById("go"), status = document.getElementById("status");
+const fail = (msg, focus) => { status.className = "c-status err"; status.textContent = msg; if (focus) focus.focus(); };
+btn.addEventListener("click", async () => {
+  status.className = "c-status"; status.textContent = "";
+  const name = val("name"), email = val("email"), business = val("business");
+  if (!form.querySelector('input[name="returning"]:checked')) return fail("Please answer the first question: have we worked together before?");
+  if (!name) return fail("Please add your name.", form.elements.name);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Please add an email address so I can send your quote.", form.elements.email);
+  const { codes, readable } = collect();
+  const missing = ["people", "location", "looking", "timing"].filter((k) => !codes[k]);
+  if (missing.length) {
+    const q = QUESTIONS.find((x) => x.id === missing[0]);
+    return fail(`Please answer "${q.q}". The price depends on it.`);
+  }
+
+  if (LOCAL) { show(buildQuote(codes, { friends: !!KEY }), { preview: true, friendsGuess: !!KEY }); return; }
+
+  btn.disabled = true; status.textContent = "Working out your quote…";
+  try {
+    const r = await fetch(FN, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: PUBLIC_KEY, Authorization: "Bearer " + PUBLIC_KEY },
+      body: JSON.stringify({ name, email, business, codes, readable, k: KEY, test: TEST, website: val("website") }),
+    });
+    const out = await r.json();
+    if (!r.ok || !out.quote) throw new Error(out.error || r.status);
+    show(out.quote, { emailed: !!out.emailed });
+  } catch (e) {
+    console.error(e);
+    btn.disabled = false;
+    fail("That didn't go through. Please try again, or email erika@quintaand.co.");
+  }
+});
+</script>
+</body>
+</html>
