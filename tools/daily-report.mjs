@@ -156,6 +156,8 @@ const SOURCE_LABELS = {
   "facebook|paid_social": "Meta ads", "fb|paid_social": "Meta ads (Facebook)", "ig|paid_social": "Meta ads (Instagram)",
   "meta|paid": "Meta ads", "instagram|bio": "Instagram bio", "instagram|social": "Instagram post or story",
   "facebook|social": "Facebook post", "linkedin|social": "LinkedIn post", "newsletter|email": "Email or newsletter",
+  "lgn|email": "Let's Grow Network email", "lgn|community": "Let's Grow Network post",
+  "hertexas|community": "HER Texas post",
 };
 export function salesBySource(rows) {
   const orders = {};
