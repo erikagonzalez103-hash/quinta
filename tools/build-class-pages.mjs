@@ -260,7 +260,7 @@ ${faqHtml}
 </footer>
 
 <script src="../config.js?v=8"></script>
-<script src="../classes.js?v=46"></script>
+<script src="../classes.js?v=47"></script>
 <script src="../icons.js?v=3"></script>
 <script src="../app.js?v=15" defer></script>
 <script src="../js/meta.js?v=6" defer></script>${c.free ? "" : `

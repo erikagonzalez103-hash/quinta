@@ -145,7 +145,7 @@ const QUINTA_CLASSES = [
   // Phase 02 — Keep the books
   {
     slug: "bookkeeping-1", track: "foundations", phase: "Keep the books", phaseNum: "02", stage: "Up and running",
-    open: true,               // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
+    open: false, soon: true,  // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
     name: "Bookkeeping I — Set up QuickBooks",
     teacher: "Tara Johnson",   // has a teacher = "Open now" on the hub, dates or not (Erika, 13 Nov)
     price: 99,
