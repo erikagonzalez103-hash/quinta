@@ -24,6 +24,14 @@
 
 const QUINTA_POSTS = [
   {
+    slug: "linear-vs-non-linear-thinking-at-work",
+    title: "Linear vs. Non-Linear Thinking at Work: Why Do People Look at You Funny?",
+    date: "2026-12-12",
+    author: "Erika Gonzalez Harrison",
+    excerpt: "Non-linear thinking at work is a real problem-solving style with one weak point: it’s hard to narrate in real time. What linear and web thinking each do well, why non-linear thinkers get corrected, and what a mixed team is worth.",
+    image: "blog-nonlinear-wide.webp"
+  },
+  {
     slug: "task-avoidance-missing-instruction",
     title: "Why Task Avoidance in Small Business Is Usually a Missing Instruction",
     date: "2026-11-29",
