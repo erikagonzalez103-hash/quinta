@@ -18,7 +18,8 @@ TO MAKE CARDS FOR A NEW POST
    (0.5, 0.5) is dead centre. Lower the second number to move up.
 
 Needs Pillow (py -m pip install pillow) and the brand fonts installed on
-this machine: Bodoni Moda (headline, italic subline) and Cinzel (wordmark).
+this machine: Playfair Display (headline, italic subline) and Cinzel (wordmark).
+(Bodoni Moda from 30 Nov to 12 Dec 2026; Playfair since, as on the website.)
 Since 30 Nov 2026 these follow Brand Guidelines Ed. 02, the same as the
 website. Cards made before then used Fraunces and were left as they are.
 """
@@ -66,12 +67,12 @@ HEAD_LANDSCAPE = 0.040
 
 
 def _fonts():
-    """Bodoni Moda + Cinzel, wherever Windows put them. Bodoni Moda comes
+    """Playfair Display + Cinzel, wherever Windows put them. Playfair comes
     from Google Fonts as one "variable" file per style (every weight in one
     file); load() below picks the weight."""
     roots = [os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Windows", "Fonts"),
              os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")]
-    want = ("BodoniModa-Variable.ttf", "BodoniModa-Italic-Variable.ttf", "Cinzel-Regular.ttf")
+    want = ("PlayfairDisplay-Variable.ttf", "PlayfairDisplay-Italic-Variable.ttf", "Cinzel-Regular.ttf")
     found = []
     for name in want:
         for r in roots:
@@ -85,23 +86,20 @@ def _fonts():
 
 
 _DISP, _ITAL, F_CINZ = _fonts()
-# (font file, weight, optical size). Bodoni Moda's optical size runs 6 to 96:
-# at "display" sizes its hairlines get so fine that the A's crossbar and the
-# thin side of the W vanish once a card is a thumbnail in a feed (tested
-# 30 Nov). 18 keeps the Bodoni contrast but holds up small.
-F_DISP = (_DISP, 500, 18)   # headline: Bodoni Moda Medium, like the website's headlines
-F_ITAL = (_ITAL, 400, 12)   # subline: Bodoni Moda Italic, the brand's signature beat
+# (font file, weight). Playfair Display has a weight setting only (400-900).
+F_DISP = (_DISP, 500)   # headline: Playfair Display Medium, like the website's headlines
+F_ITAL = (_ITAL, 400)   # subline: Playfair Display Italic, the brand's signature beat
 
 
 def load(spec, size):
-    """A font at this size. spec is a file path, or (variable font, weight,
-    optical size) - then those are set on the font."""
+    """A font at this size. spec is a file path, or (variable font, weight) -
+    then the weight is set on the font."""
     if isinstance(spec, str):
         return ImageFont.truetype(spec, int(size))
-    path, weight, opsz = spec
+    path, weight = spec
     f = ImageFont.truetype(path, int(size))
     try:
-        f.set_variation_by_axes([weight, opsz])   # Bodoni Moda axes: weight, optical size
+        f.set_variation_by_axes([weight])         # Playfair Display's one axis: weight
     except Exception:
         pass                                      # older Pillow: falls back to Regular
     return f
