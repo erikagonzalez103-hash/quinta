@@ -8,8 +8,8 @@
 :root{
   --cream:#FAFAF6;--sage:#6E8B7A;--sage-deep:#4F6B5C;--moss:#3D544A;--ink:#2B3A33;
   --line:rgba(78,107,92,.22);
-  --display:"Bodoni Moda",Didot,Georgia,serif;--label:"Cinzel",Georgia,serif;
-  --text:"Jost","Helvetica Neue",Arial,sans-serif; /* Ed. 02 (30 Nov 2026): Bodoni Moda headlines + signature italics, Jost body, Cinzel labels */
+  --display:"Playfair Display",Georgia,serif;--label:"Cinzel",Georgia,serif;
+  --text:"Jost","Helvetica Neue",Arial,sans-serif; /* Ed. 02 fonts (30 Nov 2026): Jost body, Cinzel labels. Headlines + signature italics are Playfair Display since 12 Dec (Erika: Bodoni Moda's hairlines broke up at display sizes). */
   --edge:24px; /* the ONE side-padding token — every full-width block uses it */
 }
 @media(max-width:759px){:root{--edge:28px}} /* phones get more breathing room */
