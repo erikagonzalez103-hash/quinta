@@ -25,7 +25,7 @@ assert.match(first.subject, /3 students, 2 online/);
 
 const since = Date.parse("2026-12-14T14:00:00Z");
 const final = buildRoster(CLASSES[0], tara, students, "final", since);
-assert.match(final.html, /booked after yesterday/);
+assert.match(final.html, /booked after the first list/);
 assert.match(final.html, /cy@x\.com<\/span>/);               // only the late one
 assert.doesNotMatch(final.html, /ann@x\.com, cy/);
 

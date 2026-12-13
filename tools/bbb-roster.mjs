@@ -55,6 +55,9 @@ export function phaseFor(now) {
   return d === "2026-12-14" ? "first" : d === DAY ? "final" : null;
 }
 
+// Quinta doesn't create the Zoom meetings; each teacher sets up her own (Erika, 13 Dec).
+export const ZOOM_NOTE = "Please set up your own Zoom meeting for your class time. Quinta doesn't create one for you, so the link your online students get has to come from you.";
+
 /* One email per class. `students` are that class's ledger rows; `since` (ms)
    marks who is new since the first list, for the final send. */
 export function buildRoster(cls, teacher, students, phase, since = 0) {
@@ -69,7 +72,7 @@ export function buildRoster(cls, teacher, students, phase, since = 0) {
 
   const lead = phase === "final"
     ? "Booking has closed, so this is your complete list for today."
-    : "Here's who is booked so far. Booking stays open until midnight tonight, and you'll get the complete list early tomorrow.";
+    : "Here's who is booked so far. Booking stays open until midnight Monday night (December 14), and you'll get the complete list early Tuesday morning.";
   let box = "";
   if (phase === "first" && online.length) {
     box = `<p style="margin:0 0 16px;padding:12px 14px;background:#EEF2EC;border-left:3px solid #4F6B5C">
@@ -77,10 +80,10 @@ export function buildRoster(cls, teacher, students, phase, since = 0) {
       Paste this into the To line (or Bcc) of one email:<br><span style="font-family:monospace">${esc(online.map((s) => s.student_email).join(", "))}</span></p>`;
   } else if (phase === "final" && fresh.length) {
     box = `<p style="margin:0 0 16px;padding:12px 14px;background:#FFF6E0;border-left:3px solid #CAA871">
-      <strong>${fresh.length === 1 ? "One online student" : `${fresh.length} online students`} booked after yesterday's list.</strong>
+      <strong>${fresh.length === 1 ? "One online student" : `${fresh.length} online students`} booked after the first list.</strong>
       Please send them the Zoom link this morning:<br><span style="font-family:monospace">${esc(fresh.map((s) => s.student_email).join(", "))}</span></p>`;
   } else if (phase === "final" && online.length) {
-    box = `<p style="margin:0 0 16px;font-size:15px">No new online students since yesterday's list, so your Zoom email already reached everyone.</p>`;
+    box = `<p style="margin:0 0 16px;font-size:15px">No new online students since the first list, so your Zoom email already reached everyone.</p>`;
   }
   const rows = sorted.map((s) =>
     `<tr><td style="padding:6px 12px 6px 0">${esc(s.student_name || "(no name given)")}</td>` +
@@ -90,6 +93,7 @@ export function buildRoster(cls, teacher, students, phase, since = 0) {
     <p style="margin:0 0 16px">Hi ${esc(hi)},</p>
     <p style="margin:0 0 16px"><strong>${esc(title)}</strong> at Books Before Bubbly, Tuesday, December 15 (Dallas time) &middot; ${esc(count)}.</p>
     <p style="margin:0 0 16px">${esc(lead)}</p>
+    <p style="margin:0 0 16px"><strong>Zoom:</strong> ${esc(ZOOM_NOTE)}</p>
     ${box}
     ${n ? `<table style="border-collapse:collapse;font-size:15px;margin:0 0 18px">${rows}</table>`
         : `<p style="margin:0 0 16px">Nobody has booked this class yet.</p>`}
@@ -98,8 +102,9 @@ export function buildRoster(cls, teacher, students, phase, since = 0) {
     <p style="margin:24px 0 0;color:#8A8E83;font-size:13px">Quinta &amp; Co. · Dallas, Texas</p></div>`;
   const pasteText = phase === "first" && online.length
     ? `SEND YOUR ZOOM LINK TODAY TO: ${online.map((s) => s.student_email).join(", ")}\n\n`
-    : fresh.length ? `NEW SINCE YESTERDAY - SEND THE ZOOM LINK TO: ${fresh.map((s) => s.student_email).join(", ")}\n\n` : "";
+    : fresh.length ? `NEW SINCE THE FIRST LIST - SEND THE ZOOM LINK TO: ${fresh.map((s) => s.student_email).join(", ")}\n\n` : "";
   const text = `Hi ${hi},\n\n${title} at Books Before Bubbly, Tuesday, December 15 (Dallas time) - ${count}.\n\n${lead}\n\n`
+    + `ZOOM: ${ZOOM_NOTE}\n\n`
     + pasteText
     + (n ? sorted.map((s) => `- ${s.student_name || "(no name given)"}  ${s.student_email}  ${s.attending === "online" ? "ONLINE" : "in person"}`).join("\n")
          : "Nobody has booked this class yet.") + "\n";
