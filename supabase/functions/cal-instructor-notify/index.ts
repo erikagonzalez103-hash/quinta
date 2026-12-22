@@ -53,7 +53,7 @@ const BUNDLE_STARTS_WITH: Record<string, string> = {
   "the-practice-fff": "module-1",
   "build-to-last-fff": "certification",     // back on Get Certified 7 Oct (Legacy Planning retired)
   "keep-the-books-fff": "bookkeeping-1",    // back on Bookkeeping I once Tara scheduled it (2 Oct)
-  "get-started-fff": "module-1",            // Entity setup has no instructor
+  "get-started-fff": "module-1",            // the free Module 1 seat
   "keep-the-books-bbb": "bookkeeping-1",    // Books Before Bubbly, 15 Dec 2026
   "books-to-taxes-bbb": "bookkeeping-2",
 };
@@ -126,7 +126,10 @@ async function findInstructor(slug: string, startIso: string) {
     + `?select=instructor_email,instructor_name,class_name,session_date`
     + `&class_slug=eq.${encodeURIComponent(slug)}`;
 
-  for (const q of [`${base}&session_date=eq.${day}&limit=1`, `${base}&limit=1`]) {
+  /* No date match: the NEWEST date for the class decides, never just any row.
+     Classes change hands (Entity Building went from Erika to Lupe, 22 Dec
+     2026), and an old date would send the booking to last season's teacher. */
+  for (const q of [`${base}&session_date=eq.${day}&limit=1`, `${base}&order=session_date.desc&limit=1`]) {
     try {
       const res = await fetch(q, { headers: head });
       if (!res.ok) {
