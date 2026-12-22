@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your class slides · Faculty Portal | Quinta &amp; Co.</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FAFAF6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=8">
+<!-- Where the day-before reminder email lands: one class, one button.
+     No sign-in needed, the same as slide.html: it shows only the class
+     name, date and time, and the link carries the class's own id. If she
+     happens to be signed in, her name and place come from the class itself.
+     If not, the email's link says them: t is matched against the teacher
+     list in quinta-slides.js and w is one of two words, so neither can put
+     anything else on the page. -->
+<style>
+.gs{max-width:820px;margin:0 auto;padding:44px var(--edge) 72px}
+.gs h1{font-family:var(--display);font-weight:500;font-size:clamp(32px,5vw,46px);line-height:1.1;color:var(--moss);margin:8px 0 26px}
+.gs-card{display:grid;grid-template-columns:1fr 190px;gap:28px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px}
+.gs-card h2{font-family:var(--display);font-weight:500;font-size:1.6rem;line-height:1.2;color:var(--moss);margin:0 0 6px}
+.gs-card p{margin:0;font-size:17px;line-height:1.5;color:#5A5E55}
+.gs-card .btn{margin-top:22px;min-height:48px;border:0}
+.gs-qr canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px}
+.gs-qr p{font-size:14px;text-align:center;margin-top:8px}
+.gs h3{font-family:var(--display);font-weight:500;font-size:1.3rem;color:var(--moss);margin:36px 0 10px}
+.gs ul{margin:0;padding-left:20px}
+.gs li{font-size:17px;line-height:1.6;color:var(--ink);margin-bottom:6px}
+.gs-link{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.gs-link code{font-size:15px;background:#EEF2EC;border-radius:6px;padding:10px 12px;overflow-wrap:anywhere;flex:1 1 300px}
+.gs-link .btn{min-height:44px;background:none}
+#note{color:#7A5510;margin-top:10px}
+@media(max-width:620px){.gs-card{grid-template-columns:1fr}.gs-qr{max-width:190px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a href="../index.html" class="wordmark"><img class="logo-img" src="../brand/logo-stacked-sage.svg" alt="Quinta &amp; Co. — home" width="171" height="32"></a>
+    <div class="bar-right"><nav class="top"><a href="portal.html">Faculty portal</a></nav></div>
+  </div>
+</header>
+
+<main class="gs">
+  <p class="phase-label">Faculty Portal</p>
+  <h1 id="title">Your class slides</h1>
+  <p id="wait">Finding your class…</p>
+  <div id="ready" style="display:none">
+    <div class="gs-card">
+      <div>
+        <h2 id="c-name"></h2>
+        <p id="c-when"></p>
+        <button class="btn btn-solid" id="get" type="button">Get my slides</button>
+        <p id="note" role="status"></p>
+      </div>
+      <div class="gs-qr"><div id="qr"></div><p>Already on your first slide</p></div>
+    </div>
+
+    <h3>Before class</h3>
+    <ul>
+      <li>Open the file in PowerPoint, Google Slides, or Keynote.</li>
+      <li>Fill in anything that's still in [brackets].</li>
+      <li>Scan the code with your phone. Your class name should come up.</li>
+    </ul>
+
+    <h3>If anyone is joining online</h3>
+    <p style="font-size:17px;line-height:1.6;margin:0">Paste this sign-in link into the Teams chat. It does the same thing as the code.</p>
+    <div class="gs-link"><code id="link"></code><button class="btn btn-ghost" id="copy" type="button">Copy the link</button></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap"><p class="fine copyright">© <span id="year">2026</span> Quinta &amp; Co. · Dallas, Texas</p></div>
+</footer>
+
+<script src="../js/supabase-2.110.1.min.js"></script>
+<script src="../js/quinta-slides.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var ask = new URLSearchParams(location.search), sid = ask.get("s") || "";
+  var Q = window.quintaSlides, sb = null;
+  try {
+    if (typeof supabase !== "undefined") {
+      sb = supabase.createClient(
+        "https://pmpaslevwimofohirves.supabase.co",
+        "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf");
+    }
+  } catch (e) { console.error(e); }
+
+  function stop(msg) { $("wait").textContent = msg; }
+
+  function show(c) {
+    $("wait").style.display = "none";
+    $("ready").style.display = "";
+    $("c-name").textContent = c.class_name || "Your class";
+    $("c-when").textContent = [Q.longDate(c.session_date), Q.clock(c.start_time), Q.place(c.format)].filter(Boolean).join(" · ");
+    $("link").textContent = Q.link(c.id);
+    Q.qr(c.id).then(function (cv) { cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Sign-in code for this class"); $("qr").appendChild(cv); })
+      .catch(function (e) { console.error(e); });
+    Q.button($("get"), c, $("note"));
+    $("copy").addEventListener("click", function () {
+      var b = $("copy"), t = Q.link(c.id);
+      function picked() { var r = document.createRange(); r.selectNodeContents($("link")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+      if (!navigator.clipboard) { picked(); return; }
+      navigator.clipboard.writeText(t).then(function () {
+        b.textContent = "Copied ✓"; setTimeout(function () { b.textContent = "Copy the link"; }, 2000);
+      }, picked);
+    });
+  }
+
+  if (!sid) { stop("This link is missing its class. Open Get my slides from your portal home instead."); return; }
+  if (!sb || !Q) { stop("This page didn't load all the way. Refresh and try again."); return; }
+
+  /* The public lookup always works. Signed in, the class date itself also
+     says who is teaching and where, and whether it has been canceled. */
+  sb.rpc("session_label", { p_session: sid }).then(function (res) {
+    var d = res.data || {};
+    if (res.error) { console.error(res.error); stop("Your class couldn't be read. Refresh and try again."); return; }
+    if (!d.ok) { stop("That class isn't on the schedule any more. Your current classes are on your portal home."); return; }
+    d.id = sid;
+    return sb.auth.getSession().then(function (r) {
+      if (!r.data || !r.data.session) return null;
+      return sb.from("class_sessions").select("format,instructor_name,status").eq("id", sid).maybeSingle();
+    }).then(function (r) { return r && r.data; }, function () { return null; }).then(function (more) {
+      if (more && more.status === "canceled") { stop("This class was canceled, so there are no slides to get."); return; }
+      var t = Q.teacher(ask.get("t")), w = ask.get("w");
+      if (more) { d.format = more.format; d.instructor_name = more.instructor_name; }
+      else { if (t) d.instructor_name = t.name; if (w === "online" || w === "in-person") d.format = w; }
+      show(d);
+    });
+  }).catch(function (e) { console.error(e); stop("Your class couldn't be read. Refresh and try again."); });
+})();
+</script>
+<script>try { document.getElementById("year").textContent = new Date().getFullYear(); } catch (e) {}</script>
+</body>
+</html>

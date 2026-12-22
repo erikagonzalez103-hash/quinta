@@ -109,7 +109,13 @@
         <div class="pcard" id="next-card">
           <h2>My next class</h2>
           <p class="hint" id="next-text">Checking your schedule…</p>
-          <a class="btn-sm" href="sign-in.html">Sign-in codes</a>
+          <!-- Hidden until there is a class; js/quinta-slides.js makes the file. -->
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a class="btn-sm solid" id="next-slides" href="slides.html" style="display:none">Get my slides</a>
+            <a class="btn-sm" href="sign-in.html">Sign-in codes</a>
+          </div>
+          <p class="hint" id="slides-note" role="status" style="margin:10px 0 0"></p>
+          <div id="more-classes"></div>
         </div>
         <div class="pcard">
           <h2>This week's post</h2>
@@ -286,6 +292,7 @@
 </footer>
 
 <script src="../js/supabase-2.110.1.min.js"></script>
+<script src="../js/quinta-slides.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -491,12 +498,12 @@
     try {
       var d = new Date();
       var today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-      sb.from("class_sessions").select("class_name,session_date,start_time,format,status")
+      sb.from("class_sessions").select("id,class_slug,class_name,instructor_name,session_date,start_time,format,status")
         .gte("session_date", today).ilike("instructor_email", String(session.user.email || "").toLowerCase())
         .order("session_date").order("start_time")
         .then(function (res) {
           if (res.error) { console.error(res.error); out.textContent = "Your dates are on the Schedule page."; return; }
-          var next = (res.data || []).filter(function (x) { return x.status !== "canceled"; })[0];
+          var coming = (res.data || []).filter(function (x) { return x.status !== "canceled"; }), next = coming[0];
           FLAGS.noClass = !next;
           renderNeeds();
           if (!next) { out.textContent = "Nothing scheduled yet."; return; }
@@ -504,8 +511,26 @@
           var when = new Date(next.session_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
           out.textContent = next.class_name + ". " + when + ", " + ((h % 12) || 12) + ":" + (p[1] || "00") + (h < 12 ? " AM" : " PM") +
             ", " + (next.format === "in-person" ? "in person" : "online") + ".";
+          slidesFor(coming);
         });
     } catch (e) { console.error(e); out.textContent = "Your dates are on the Schedule page."; }
+  }
+
+  /* "Get my slides" on every class she has coming: the template with that
+     one class's sign-in code already on it. slides.html is the same thing
+     on a page of its own, for the reminder email and if this can't load. */
+  function slidesFor(coming) {
+    if (!window.quintaSlides) return;
+    var Q = window.quintaSlides, note = document.getElementById("slides-note");
+    function wire(a, c) { a.href = "slides.html?s=" + encodeURIComponent(c.id); a.style.display = ""; Q.button(a, c, note); }
+    wire(document.getElementById("next-slides"), coming[0]);
+    var more = document.getElementById("more-classes"), rest = coming.slice(1);
+    more.innerHTML = rest.map(function (c) {
+      return '<div class="doc-row" style="flex-wrap:nowrap"><div><div class="doc-name">' + esc(c.class_name) + '</div><span style="font-size:16px;color:#5A5E55">' +
+             esc(Q.shortDate(c.session_date)) + ', <span style="white-space:nowrap">' + esc(Q.clock(c.start_time)) + '</span>' + '</span></div><a style="flex:none" class="btn-sm" href="#" aria-label="Get my slides for ' + esc(c.class_name + ", " + Q.longDate(c.session_date)) + '">Get my slides</a></div>';
+    }).join("");
+    if (rest.length) more.insertAdjacentHTML("afterbegin", '<p class="doc-name" style="margin:22px 0 0">After that</p>');
+    Array.prototype.forEach.call(more.querySelectorAll("a"), function (a, i) { wire(a, rest[i]); });
   }
 
   /* This week's post and Past campaigns both come from the list in
