@@ -16,6 +16,9 @@
      One place for: who bought what and what each class really sold for, who
      came, who missed and is rescheduling, refunds, notes, and what each
      instructor is owed for a class, ready to become a Gusto payment draft.
+     It opens on one table, a row per student per class, like a spreadsheet:
+     change the status from its dropdown, type notes in the cell, filter,
+     sort, read the totals, or export every row to Excel.
 
      The page holds nothing private. Everything comes from admin_student_book()
      (supabase/sql/2026-12-22-student-record.sql), which refuses every email
@@ -74,8 +77,9 @@
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .acts .b:not(.go){background:#fff}
 .acts .b.b[aria-pressed=true]{background:var(--sage-deep);color:#fff}
-.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
-.f .wide{grid-column:1/-1}
+.f{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.f > *{flex:1 1 170px}
+.f .wide{flex-basis:100%}
 .ck{display:flex !important;gap:10px;align-items:center;min-height:44px}
 .ck input{width:20px;min-height:20px;margin:0 !important;flex:none}
 .msg{min-height:1.4em;margin-top:10px !important;font-size:16px}
@@ -94,6 +98,84 @@
 .tl time{color:#5A5E55;font-size:15px}
 .tl .lnk{padding:0;min-height:0;font-size:15px}
 .grp{margin:22px 0 2px;font-weight:600;color:#33483E}
+/* The table: one row per student per class */
+.st.wide{max-width:1380px}
+#sheet{container-type:inline-size}      /* the menu takes 264px, so measure the space, not the screen */
+.flt{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1.1fr) auto;gap:12px;align-items:end;margin:0 0 12px}
+.cnt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;min-height:44px}
+.grid{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;background:#fff;border:1px solid #C8D0C9;border-width:1px 0 0 1px;font-size:16.5px}
+.grid th,.grid td{border:1px solid #D9DED8;border-width:0 1px 1px 0;padding:6px 10px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+.grid thead th{position:sticky;top:0;z-index:2;background:#E3EAE4;padding:0;border-color:#C8D0C9}
+.grid thead button{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:6px 10px;border:0;background:none;font:600 16px/1.25 var(--text);color:#26352D;text-align:left;cursor:pointer}
+.grid thead button:hover{background:#D5DFD7}
+.grid thead .m button{justify-content:flex-end;text-align:right}
+.grid thead i{font-style:normal;font-size:12px}
+.grid .m{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid tbody tr:hover > td{background:#F7F9F6}
+.grid tfoot td{position:sticky;bottom:0;z-index:2;background:#33483E;color:#fff;border-color:#4F6B5C;font-weight:600;padding:11px 10px}
+.grid .lk{border:0;background:none;padding:6px 0;min-height:36px;font:inherit;color:#20231F;text-align:left;cursor:pointer}
+.grid .c-n .lk{font-weight:500}
+.grid .lk:hover{text-decoration:underline;text-underline-offset:3px}
+.grid .c-s,.grid .c-t{padding:5px 6px}
+.grid select{min-height:40px;padding:6px 8px;font-size:16px;font-weight:500;border-color:#C5CDC6;background-color:#EEF2EC;cursor:pointer}
+.grid select.came{background-color:#D3E3D6}
+.grid select.act{background-color:#F6E7C8;border-color:#DCC491}
+.grid select.off{background-color:#ECEAE3}
+.grid .sub{display:block;padding:3px 3px 0;font-size:14.5px;color:#5A5E55}
+.grid .sub.flag{color:#7A5510;font-weight:500}
+.grid .c-t input{min-height:40px;padding:6px 8px;font-size:16px;border-color:transparent;background:transparent}
+.grid .c-t input:hover{border-color:#C5CDC6}
+.grid .c-t input:focus{border-color:#B9C2BB;background:#fff}
+.nt{display:block;width:100%;min-height:40px;padding:6px 9px;border:1px solid transparent;border-radius:8px;background:none;font:400 16px/1.4 var(--text);color:#20231F;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.nt:hover,.nt[aria-expanded=true]{border-color:#B9C2BB;background:#fff}
+.grid tbody tr.pnl > td{background:#F5F2EA;padding:16px 18px}
+.pnl h2{font-size:1.15rem}
+.pnl .in{max-width:760px}
+.prev{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #DDD7C8}
+.prev li{padding:3px 0}
+.key{margin-top:10px !important}
+.todo summary{min-height:28px;cursor:pointer;font-weight:500;color:#33483E}
+.todo summary + ul{margin-top:8px}
+#toast{position:fixed;z-index:40;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 32px);background:#20231F;color:#fff;border-radius:12px;padding:8px 20px;font:400 17px/1.4 var(--text);box-shadow:0 6px 24px rgba(32,35,31,.28)}
+#toast:empty{display:none}
+#toast.bad{background:#8A3226}
+#toast button{min-height:44px;border:0;background:none;color:#fff;font:600 17px/1.2 var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0 2px}
+#toast button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:760px){
+  .flt{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flt > :first-child,.flt > :last-child{grid-column:1/3}
+}
+@container (max-width:930px){
+  .grid{font-size:15px}
+  .grid th,.grid td{padding:5px 7px}
+  .grid thead button{padding:6px 7px;font-size:15px}
+  .grid select,.grid .c-t input,.nt{font-size:15px;padding-left:6px;padding-right:6px}
+}
+@container (max-width:750px){
+  .grid{font-size:16.5px}
+  .grid select,.grid .c-t input,.nt{font-size:16px}
+  .grid,.grid tbody,.grid tfoot,.grid tr,.grid td{display:block}
+  .grid{border-width:0;background:none}
+  .grid colgroup,.grid thead{display:none}
+  .grid tbody tr{display:flex;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid #D9DED8;border-radius:10px;padding:8px 12px 10px;margin:0 0 10px;gap:0 12px}
+  .grid tbody tr > td,.grid tbody tr:hover > td{border:0;padding:2px 0;background:none}
+  .grid .c-n,.grid .c-c{flex:1 1 62%}.grid .c-n{order:1}.grid .c-p{order:2;font-weight:600}
+  .grid .c-c{order:3}.grid .c-d{order:4}
+  .grid .c-b,.grid .c-s,.grid .c-t{flex:1 1 100%}
+  .grid tbody .c-b{order:5;text-align:left}
+  .grid .c-b:empty{display:none}
+  .grid .c-b::before{content:"Refunded "}
+  .grid .c-s{order:6}.grid .c-t{order:7}
+  .grid .c-t input{border-color:#D9DED8}
+  .grid tbody tr.pnl{display:block;background:#F5F2EA;padding:12px;margin-top:-6px}
+  .grid tbody tr.pnl > td{padding:0}
+  .grid tfoot{position:sticky;bottom:0;background:#33483E;border-radius:10px;padding:8px 14px}
+  .grid tfoot tr{display:flex;flex-wrap:wrap;gap:0 16px}
+  .grid tfoot td{position:static;border:0;padding:3px 0}
+  .grid tfoot td:empty{display:none}
+  .grid tfoot td{flex:0 0 auto !important}
+  .grid tfoot .c-p::before{content:"Paid "}
+}
 @media(max-width:640px){
   .st{padding-top:18px}
   .box{padding:16px}
@@ -107,7 +189,7 @@
   .tl .lnk{grid-column:2}
   .tabs button{flex:1}
 }
-@media print{.tabs,.acts,.b,.lnk,.todo,.edit{display:none !important}}
+@media print{.tabs,.acts,.b,.lnk,.todo,.edit,.flt,#toast{display:none !important}}
 </style>
 <link rel="stylesheet" href="portal-nav.css?v=2">
 </head>
@@ -120,10 +202,12 @@
 </header>
 <script src="portal-nav.js?v=2"></script>
 <main><div class="st" id="app"><p class="soft">One moment…</p></div></main>
+<div id="toast" role="status" aria-live="polite"></div>
 <footer><div class="wrap"><p class="fine copyright">© <span id="year">2026</span> Quinta &amp; Co. · Dallas, Texas</p></div></footer>
 
 <script src="../js/supabase-2.110.1.min.js"></script>
 <script src="../js/quinta-pay.js?v=1"></script>
+<script src="../js/jszip-3.10.2.min.js"></script>
 <script src="../classes.js?v=47"></script>
 <script>
 (function () {
@@ -133,7 +217,8 @@
   var sb = window.QUINTA_DEMO || supabase.createClient(URL_, KEY);
   var app = document.getElementById("app"), session = null;
   var D = null, B = null, S = null, TODAY = "";         // data, rule book, allocator settings
-  var classes = {}, students = {}, seatOf = {}, stripeTodo = [], openSeat = null, q = "";
+  var classes = {}, students = {}, seatOf = {}, stripeTodo = [], openSeat = null;
+  var F = { q: "", cls: "", st: "" }, sort = { k: "name", up: true }, panel = null, drafts = {}, todoOpen = false;   // the table
 
   /* ------------------------------------------------------------ helpers */
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -249,8 +334,8 @@
   /* -------------------------------------------------------------- views */
   function head(tab) {
     return "<h1>Students and pay</h1>" + (DEMO ? '<p class="soft small" style="margin-top:4px">Made-up students. Nothing here is real or saved.</p>' : "") +
-      '<div class="tabs" role="tablist"><button role="tab" aria-selected="' + (tab === "classes") + '" data-go="classes">Classes</button>' +
-      '<button role="tab" aria-selected="' + (tab === "students") + '" data-go="students">Students</button></div>';
+      '<div class="tabs" role="tablist"><button role="tab" aria-selected="' + (tab === "students") + '" data-go="students">Students</button>' +
+      '<button role="tab" aria-selected="' + (tab === "classes") + '" data-go="classes">Instructor pay</button></div>';
   }
   function todo() {
     var out = [], loose = D.scans.filter(function (a) { return !a.enrollment_id && !a.dismissed_at; }).length;
@@ -265,13 +350,13 @@
           return '<button class="b' + (r === x.guess ? " go" : "") + '" data-sr="' + i + '" data-seat="' + r.id + '">' + esc(cname(r.class_slug)) + ", paid " + money(r.share) + "</button>";
         }).join("") + '</div><p class="msg" id="sr' + i + '" role="status"></p></li>');
     });
-    return out.length ? '<div class="todo"><h2>Needs you</h2><ul>' + out.join("") + "</ul></div>" : "";
+    return '<div id="todo">' + (out.length ? '<details class="todo"' + (todoOpen ? " open" : "") + "><summary>" + plural(out.length, "thing") + (out.length === 1 ? " needs you" : " need you") + "</summary><ul>" + out.join("") + "</ul></details>" : "") + "</div>";
   }
 
   /* One line per student and date, soonest first. */
   function follows() {
     var g = {};
-    D.rows.forEach(function (r) { if (!r.follow || stripeTodo.some(function (x) { return x.guess === r; })) return; var on = r.follow <= TODAY ? "due" : r.follow, k = low(r.student_email) + on;
+    D.rows.forEach(function (r) { if (!r.follow || stripeTodo.some(function (x) { return x.guess && x.guess.id === r.id; })) return; var on = r.follow <= TODAY ? "due" : r.follow, k = low(r.student_email) + on;
       (g[k] = g[k] || { s: students[low(r.student_email)], on: r.follow, rows: [] }).rows.push(r); });
     return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.on < b.on ? -1 : 1; });
   }
@@ -292,27 +377,222 @@
       }).join("") + (all.length ? "" : '<div class="box"><p>No classes with students yet.</p></div>');
   }
 
+  /* ---------------------------------------------------------- the table
+     One row per student per class. The dropdown shows where the seat stands
+     and holds every change that makes sense from there. */
+  var COLS = [["name", "Student"], ["cls", "Class"], ["day", "Date"], ["paid", "Paid", 1], ["back", "Refunded", 1], ["st", "Status"], ["note", "Notes"]];
+  function money2(c) { return (c < 0 ? "−$" : "$") + (Math.abs(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function stateName(r) { return r.state === "rescheduling" && r.missed_on ? "Missed, will reschedule" : r.state === "missed" ? "Missed, no make-up" : WORD[r.state]; }
+  function whenOf(r) { return r.session_on || r.missed_on || ""; }
+  function lastNote(r) { return r.log.filter(function (g) { return g.note; }).pop() || null; }
+  function who(r) { return r.student_name || r.student_email; }
+  function undoable(r) { var g = r.log.filter(function (x) { return x.kind !== "note"; }).pop(); return g && g.kind !== "unlinked" ? g : null; }
+
+  function shown() {
+    var words = low(F.q).split(/\s+/).filter(Boolean);
+    var l = D.rows.filter(function (r) {
+      var t = low(r.student_name) + " " + low(r.student_email);
+      return words.every(function (w) { return t.indexOf(w) !== -1; }) && (!F.cls || cname(r.class_slug) === F.cls) && (!F.st || (F.st === "follow" ? !!r.follow : r.state === F.st));
+    });
+    var val = { name: function (r) { return low(who(r)); }, cls: function (r) { return low(cname(r.class_slug)); }, day: whenOf, paid: function (r) { return r.share; }, back: function (r) { return r.refund; },
+      st: function (r) { return low(stateName(r)); }, note: function (r) { var n = lastNote(r); return n ? low(n.note) : ""; } }[sort.k];
+    return l.sort(function (a, b) {
+      var x = val(a), y = val(b);
+      if (x !== y) { if (x === "" || y === "") return x === "" ? 1 : -1; return (x < y ? -1 : 1) * (sort.up ? 1 : -1); }
+      x = low(who(a)) + (whenOf(a) || "9"); y = low(who(b)) + (whenOf(b) || "9");
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+  }
+
+  function choices(r) {
+    var A = [];
+    if (r.state !== "came" && r.state !== "refunded") A.push(["came", "Came"]);
+    if (/^(unmarked|booked)$/.test(r.state) || (r.state === "came" && !r.scan)) A.push(["missed_keep", "Missed, will reschedule"], ["missed_final", "Missed, no make-up"]);
+    if (/^(booked|unmarked|canceled|rescheduling|owed|missed|expired)$/.test(r.state)) A.push(["move", "New date…"]);
+    if (r.kept > 0) A.push(["refund", "Refunded…"]);
+    if (/^(rescheduling|owed|canceled)$/.test(r.state)) A.push(["follow", "Follow-up date…"]);
+    if (r.scan) A.push(["unlink", "That sign-in wasn’t them…"]);
+    if (undoable(r)) A.push(["undo", "Undo the last change"]);
+    return r.status === "pending" ? [] : A;
+  }
+
+  function noteCell(r) {
+    var n = lastNote(r), open = panel && panel.id === r.id && panel.act === "note", label = " for " + who(r) + ", " + cname(r.class_slug);
+    return n ? '<button class="nt" data-note="' + r.id + '" aria-expanded="' + !!open + '" aria-label="' + esc("Open the note" + label + ": " + n.note) + '">' + esc(n.note) + "</button>"
+      : '<input data-nn="' + r.id + '" placeholder="Add a note" autocomplete="off" aria-label="' + esc("Add a note" + label) + '" value="' + esc(drafts[r.id] || "") + '">';
+  }
+  function tableRow(r) {
+    var c = choices(r), tone = r.state === "came" ? "came" : /^(unmarked|canceled|rescheduling)$/.test(r.state) ? "act" : /^(refunded|expired|missed)$/.test(r.state) ? "off" : "";
+    var sub = r.follow ? '<span class="sub' + (r.follow <= TODAY ? ' flag">Follow up now' : '">Follow up ' + day(r.follow)) + "</span>"
+      : r.refund ? '<span class="sub">' + (r.state === "refunded" ? "Sent back" : "Part refunded") + (r.refunded_on ? " " + day(r.refunded_on) : "") + "</span>" : "";
+    return '<tr data-row="' + r.id + '"><td class="c-n"><button class="lk" data-go="student-' + students[low(r.student_email)].id + '">' + esc(who(r)) + "</button></td>" +
+      '<td class="c-c">' + (r.cls ? '<button class="lk" data-go="class-' + esc(r.cls.key) + '">' + esc(cname(r.class_slug)) + "</button>" : esc(cname(r.class_slug))) + "</td>" +
+      '<td class="c-d">' + day(whenOf(r)) + '</td><td class="c-p m">' + (r.share ? money2(r.share) : r.status === "pending" ? "" : "Free") + '</td><td class="c-b m">' + (r.refund ? money2(r.refund) : "") + "</td>" +
+      '<td class="c-s"><select class="' + tone + '" data-st="' + r.id + '" aria-label="' + esc("Status for " + who(r) + ", " + cname(r.class_slug)) + '"' + (c.length ? "" : " disabled") + '><option value="" selected>' + esc(stateName(r)) + "</option>" +
+      (c.length ? '<optgroup label="Change to">' + c.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") + "</optgroup>" : "") + "</select>" + sub + "</td>" +
+      '<td class="c-t">' + noteCell(r) + "</td></tr>" + (panel && panel.id === r.id ? '<tr class="pnl"><td colspan="7"><div class="in">' + (panel.act === "note" ? notePanel(r) : askPanel(r)) + "</div></td></tr>" : "");
+  }
+  var ASK = { came: "When did they take it?", move: "New date", refund: "Record the refund", follow: "Follow-up date", unlink: "That sign-in wasn’t them" };
+  function askPanel(r) {
+    return "<h2>" + ASK[panel.act] + '</h2><p class="soft small">' + esc(who(r) + ", " + cname(r.class_slug)) + "</p>" + fields(r, panel.act) + ' <button class="lnk" data-close style="margin:12px 0 0 12px">Cancel</button><p class="msg" id="pm" role="status"></p>';
+  }
+  function notePanel(r) {
+    var n = lastNote(r), more = D.log.filter(function (g) { return g.note && g !== n && (g.enrollment_id === r.id || (!g.enrollment_id && low(g.student_email) === low(r.student_email))); }).reverse();
+    return '<h2><label for="nx" style="font:inherit;color:inherit">Note for ' + esc(who(r) + ", " + cname(r.class_slug)) + '</label></h2><textarea id="nx" rows="4" style="margin-top:8px">' + esc(drafts[r.id] != null ? drafts[r.id] : n ? n.note : "") + "</textarea>" +
+      '<div class="acts" style="margin-top:10px"><button class="b go" id="nsave">Save note</button><button class="b" data-close>Close</button></div><p class="msg" id="pm" role="status"></p>' +
+      (more.length ? '<ul class="prev small">' + more.map(function (g) { return '<li><span class="soft">' + day(dallas(g.created_at)) + (g.enrollment_id ? "" : ", about the student") + ":</span> " + esc(g.note) + "</li>"; }).join("") + "</ul>" : "");
+  }
+
+  function drawTable() {
+    var l = shown(), on = F.q || F.cls || F.st, at = document.activeElement, back = at && at.getAttribute && at.getAttribute("data-nn"), t = { p: 0, b: 0 };
+    l.forEach(function (r) { t.p += r.share; t.b += r.refund; });
+    el("rows").innerHTML = l.map(tableRow).join("") || '<tr><td colspan="7" style="padding:18px 12px">' + (D.rows.length ? "No records match these filters." : "No students yet.") + "</td></tr>";
+    el("cnt").innerHTML = "<span>" + (on ? l.length + " of " + plural(D.rows.length, "record") : plural(l.length, "record")) + "</span>" + (on ? '<button class="lnk" id="clr">Clear filters</button>' : "");
+    el("sum").innerHTML = '<tr><td class="c-n" colspan="3">' + (on ? "Total of the " + plural(l.length, "record") + " shown" : "Total of all " + plural(l.length, "record")) + '</td><td class="c-p m">' + money2(t.p) + '</td><td class="c-b m">' + money2(t.b) + '</td><td class="c-k" colspan="2">Kept ' + money2(t.p - t.b) + "</td></tr>";
+    each("[data-sort]", function (b) { var me = b.getAttribute("data-sort") === sort.k; b.parentNode.setAttribute("aria-sort", me ? (sort.up ? "ascending" : "descending") : "none"); b.querySelector("i").textContent = me ? (sort.up ? "▲" : "▼") : ""; });
+    wireGo(el("rows"));
+    if (el("clr")) el("clr").addEventListener("click", function () { F = { q: "", cls: "", st: "" }; route(true); });
+    if (back) { var i = app.querySelector('[data-nn="' + back + '"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+  }
+
   function viewStudents() {
+    app.className = "st wide";
+    var names = {}, states = {}, order = ["unmarked", "booked", "came", "rescheduling", "owed", "canceled", "missed", "refunded", "expired", "pending"], any = false;
+    D.rows.forEach(function (r) { names[cname(r.class_slug)] = 1; states[r.state] = 1; if (r.follow) any = true; });
+    function opts(all, l, cur) { return '<option value="">' + all + "</option>" + l.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join(""); }
     app.innerHTML = head("students") + todo() +
-      '<label for="find" class="small">Find a student</label><input id="find" type="search" placeholder="Name or email" autocomplete="off" value="' + esc(q) + '" style="margin:4px 0 16px">' +
-      '<div class="box"><ul class="rows" id="found"></ul></div>' + (function () {
-        var f = follows().filter(function (x) { return x.on > TODAY; });
-        return f.length ? '<div class="box"><h2>Next follow-ups</h2><ul class="rows">' + f.map(function (x) {
-          return '<li><button class="open" data-go="student-' + x.s.id + '"><span class="nm">' + esc(x.s.name || x.s.email) + '</span><span class="r num">' + day(x.on) + '</span><span class="soft small">' + x.rows.map(function (r) { return esc(cname(r.class_slug)); }).join(", ") + "</span></button></li>";
-        }).join("") + "</ul></div>" : "";
-      })();
-    function list() {
-      var l = Object.keys(students).map(function (k) { return students[k]; }).filter(function (s) { return (low(s.name) + " " + s.email).indexOf(low(q)) !== -1; })
-        .sort(function (a, b) { return low(a.name || a.email) < low(b.name || b.email) ? -1 : 1; });
-      el("found").innerHTML = l.map(function (s) {
-        var t = totals(s), st = ["canceled", "unmarked", "rescheduling"].filter(function (x) { return s.rows.some(function (r) { return r.state === x; }); })[0];
-        return '<li><button class="open" data-go="student-' + s.id + '"><span class="nm">' + esc(s.name || s.email) + '</span><span class="r">' + (st ? pill(st) : '<span class="num">' + money(t.kept) + "</span>") +
-          '</span><span class="soft small em">' + esc(s.email) + '</span><span class="soft small r">' + t.came + " of " + t.n + " taken</span></button></li>";
-      }).join("") || '<li><p style="padding:14px 0">No one by that name or email.</p></li>';
-      wireGo(el("found"));
-    }
-    list();
-    el("find").addEventListener("input", function () { q = this.value; list(); });
+      '<div class="flt"><label>Student<input type="search" id="fq" placeholder="Name or email" autocomplete="off" value="' + esc(F.q) + '"></label>' +
+      '<label>Class<select id="fc">' + opts("All classes", Object.keys(names).sort().map(function (n) { return [n, n]; }), F.cls) + "</select></label>" +
+      '<label>Status<select id="fs">' + opts("Any status", order.filter(function (s) { return states[s]; }).map(function (s) { return [s, WORD[s]]; }).concat(any ? [["follow", "Has a follow-up date"]] : []), F.st) + "</select></label>" +
+      '<button class="b" id="xl">Export to Excel</button></div><div class="cnt" id="cnt"></div>' +
+      '<div id="sheet"><table class="grid" id="grid"><colgroup><col style="width:14%"><col style="width:17%"><col style="width:9%"><col style="width:11%"><col style="width:11%"><col style="width:21%"><col></colgroup><thead><tr>' +
+      COLS.map(function (c) { return "<th" + (c[2] ? ' class="m"' : "") + ' scope="col"><button data-sort="' + c[0] + '">' + c[1] + "<i aria-hidden=\"true\"></i></button></th>"; }).join("") + '</tr></thead><tbody id="rows"></tbody><tfoot id="sum"></tfoot></table></div>' +
+      '<p class="soft small key">Paid is what each class sold for after any discount or bundle. Refunded is what went back. Kept is paid minus refunded, before Stripe’s fees and instructor pay.</p>';
+    drawTable();
+    el("fq").addEventListener("input", function () { F.q = this.value; panel = null; drawTable(); });
+    el("fc").addEventListener("change", function () { F.cls = this.value; panel = null; drawTable(); });
+    el("fs").addEventListener("change", function () { F.st = this.value; panel = null; drawTable(); });
+    el("xl").addEventListener("click", exportAll);
+    var g = el("grid");
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-sort")) { var k = b.getAttribute("data-sort"); sort = { k: k, up: sort.k === k ? !sort.up : !/^(paid|back|day)$/.test(k) }; drawTable(); }
+      else if (b.hasAttribute("data-note")) { var i = b.getAttribute("data-note"); if (panel && panel.act === "note" && panel.id === i) shut(); else openPanel(i, "note"); }
+      else if (b.hasAttribute("data-close")) { delete drafts[panel.id]; shut(); }
+      else if (b.id === "nsave") editNote(seatOf[panel.id], el("nx").value.trim(), b);
+      else if (b.id === "xs") { var r = seatOf[panel.id], w = ask(r, panel.act, el("pm")); if (w) { b.disabled = true; change(r, w[0], w[1], panel.act, el("pm")).then(function () { b.disabled = false; }); } }
+    });
+    g.addEventListener("change", function (e) { if (e.target.hasAttribute("data-st")) pick(e.target); });
+    g.addEventListener("input", function (e) { var t = e.target; if (t.id === "nx") drafts[panel.id] = t.value; else if (t.hasAttribute("data-nn")) drafts[t.getAttribute("data-nn")] = t.value; });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.hasAttribute("data-nn")) { e.preventDefault(); e.target.blur(); } if (e.key === "Escape" && panel) { delete drafts[panel.id]; shut(); } });
+    g.addEventListener("focusout", function (e) { if (e.target.hasAttribute("data-nn")) typed(e.target); });
+  }
+  function openPanel(id, act) { panel = { id: id, act: act }; toast(""); drawTable(); var f = app.querySelector(".pnl input,.pnl textarea,.pnl .b"); if (f) f.focus(); }
+  function shut() { var id = panel.id, note = panel.act === "note"; panel = null; drawTable(); var b = app.querySelector(note ? '[data-note="' + id + '"]' : '[data-st="' + id + '"]'); if (b) b.focus(); }
+
+  /* A new status. Anything that needs a date or an amount asks for it right under the row. */
+  function pick(s) {
+    var r = seatOf[s.getAttribute("data-st")], act = s.value; if (!act) return;
+    if (act === "undo") { s.disabled = true; return change(r, "admin_log_undo", { p_log: undoable(r).id }, "undo"); }
+    if (/^(refund|move|follow|unlink)$/.test(act) || (act === "came" && (!r.session_on || r.session_on > TODAY))) return openPanel(r.id, act);
+    s.disabled = true;
+    change(r, "admin_seat_mark", { p_enrollment: r.id, p_action: act, p_on: r.session_on, p_note: null }, act);
+  }
+  var DONE = { came: "Came", missed_keep: "Missed, will reschedule", missed_final: "Missed, no make-up", move: "Date changed", refund: "Refund recorded", follow: "Follow-up date saved", unlink: "Sign-in removed", undo: "Last change undone" };
+  function change(r, fn, args, act, m) {
+    if (!m) toast("Saving…");
+    return send(fn, args).then(function () {
+      panel = null;
+      return load().then(function () {
+        var n = seatOf[r.id], g = n && !/^(undo|follow|unlink)$/.test(act) && undoable(n);
+        toast(who(r) + ", " + cname(r.class_slug) + ": " + DONE[act] + ".", g && function () { change(n, "admin_log_undo", { p_log: g.id }, "undo"); });
+      });
+    }, function (e) { if (m) say(m, e.message, 1); else { drawTable(); toast(e.message, null, 1); } });
+  }
+  function send(fn, args) {
+    return sb.rpc(fn, args).then(function (res) { if (res.error) throw res.error; return res.data || {}; }, function (e) { throw e; })
+      .catch(function (e) { console.error(e); throw new Error("That didn’t save. Check your signal and try again."); })
+      .then(function (d) { if (!d.ok) throw new Error(WHY[d.reason] || "That couldn’t be saved (" + d.reason + ")."); return d; });
+  }
+  function toast(t, undo, bad) {
+    var x = el("toast"); x.className = bad ? "bad" : ""; x.textContent = "";
+    if (!t) return;
+    var p = document.createElement("span"); p.textContent = t; x.appendChild(p);
+    if (undo) { var u = document.createElement("button"); u.textContent = "Undo"; u.id = "tundo"; u.onclick = undo; x.appendChild(u); }
+    if (t !== "Saving…") { var c = document.createElement("button"); c.textContent = "Close"; c.onclick = function () { toast(""); }; x.appendChild(c); }
+  }
+
+  /* Typed straight into an empty cell: saved on Enter or on leaving it. Only
+     that cell is redrawn, so whatever she clicked next isn't pulled away. */
+  function typed(i) {
+    var id = i.getAttribute("data-nn"), r = seatOf[id], v = i.value.trim(); if (!v || i.disabled) return;
+    i.disabled = true;
+    send("admin_student_note", { p_email: r.student_email, p_note: v, p_enrollment: id }).then(function () {
+      delete drafts[id];
+      return read().then(function () { var c = app.querySelector('[data-row="' + id + '"] .c-t'); if (c) c.innerHTML = noteCell(seatOf[id]); });
+    }).catch(function (e) { i.disabled = false; toast(e.message, null, 1); });
+  }
+  /* Editing keeps one current note: the new words go in first, then the old
+     note is taken back. A note that came with a change (a refund, a missed
+     class) stays in the history, and the edit becomes the newest. */
+  function editNote(r, v, b) {
+    var n = lastNote(r), own = n && n.kind === "note";
+    if (n && v === n.note) { delete drafts[r.id]; return shut(); }
+    if (!v && !own) { say(el("pm"), n ? "This note belongs to a change in the history, so it can be reworded here but not emptied." : "Type a note first.", 1); return; }
+    b.disabled = true; say(el("pm"), "Saving…");
+    (v ? send("admin_student_note", { p_email: r.student_email, p_note: v, p_enrollment: r.id }) : Promise.resolve()).then(function () { return own ? send("admin_log_undo", { p_log: n.id }) : null; })
+      .then(function () { delete drafts[r.id]; panel = null; return load(); }).then(function () { toast(v ? "Note saved." : "Note removed."); })
+      .catch(function (e) { b.disabled = false; say(el("pm"), e.message, 1); });
+  }
+
+  /* Every record, whatever the filters say, as a real Excel file. Text cells
+     are written as text (and marked with Excel's own quote prefix when they
+     start like a formula), so nothing a student typed can ever run. */
+  function exportAll() {
+    var b = el("xl"), keep = [F, sort]; F = { q: "", cls: "", st: "" }; sort = { k: "name", up: true };
+    var l = shown(); F = keep[0]; sort = keep[1];
+    var H = [["Student", 24], ["Email", 30], ["Class", 30], ["Class date", 12], ["Instructor", 24], ["Status", 24], ["Paid", 12], ["Refunded", 12], ["Kept", 12], ["Regular price", 13], ["How bought", 30], ["Instructor pay from this seat", 16], ["Missed on", 12], ["Follow up on", 12], ["Refunded on", 12], ["Bought on", 12], ["Notes", 60], ["Notes about the student", 40]];
+    function notes(f) { return D.log.filter(function (g) { return g.note && f(g); }).map(function (g) { return day(dallas(g.created_at)) + ": " + g.note; }).join("\n"); }
+    var rows = l.map(function (r) {
+      var p = r.cls && r.state === "came" && r.cls.pay.bySeat[r.id];
+      return [who(r), r.student_email, cname(r.class_slug), { d: whenOf(r) }, r.cls ? nameOf(r.cls.teacher) : nameOf(B.cat(r.class_slug).teacher), stateName(r), { m: r.share }, { m: r.refund }, { m: r.kept }, { m: r.regular }, bought(r), { m: p ? p.cents : 0 },
+        { d: r.missed_on }, { d: r.follow }, { d: r.refunded_on }, { d: dallas(r.created_at) }, notes(function (g) { return g.enrollment_id === r.id; }), notes(function (g) { return !g.enrollment_id && low(g.student_email) === low(r.student_email); })];
+    });
+    var name = "Quinta students " + TODAY + ".xlsx";
+    b.disabled = true;
+    xlsx(H, rows).then(function (blob) {
+      if (DEMO) return sb.save(name, blob);
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    }).then(function () { b.disabled = false; toast("Exported " + plural(l.length, "record") + " to “" + name + "”."); })
+      .catch(function (e) { console.error(e); b.disabled = false; toast("The file wasn’t saved. Try again.", null, 1); });
+  }
+  function xlsx(H, rows) {
+    function col(i) { return i < 26 ? String.fromCharCode(65 + i) : "A" + String.fromCharCode(39 + i); }
+    function x(v) { return String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+    function text(ref, v, s) { return '<c r="' + ref + '" t="inlineStr" s="' + s + '"><is><t xml:space="preserve">' + x(v) + "</t></is></c>"; }
+    function serial(d) { var p = d.split("-"); return Date.UTC(+p[0], p[1] - 1, +p[2]) / 864e5 + 25569; }
+    var last = rows.length + 1, total = last + 1, sums = {};
+    var body = rows.map(function (r, i) {
+      return '<row r="' + (i + 2) + '">' + r.map(function (v, c) {
+        var ref = col(c) + (i + 2);
+        if (v && v.m !== undefined) { sums[c] = (sums[c] || 0) + v.m; return '<c r="' + ref + '" s="2"><v>' + v.m / 100 + "</v></c>"; }
+        if (v && typeof v === "object") return v.d ? '<c r="' + ref + '" s="3"><v>' + serial(v.d) + "</v></c>" : "";
+        return v ? text(ref, v, /^[=+\-@\t\r]/.test(v) ? 5 : 4) : "";
+      }).join("") + "</row>";
+    }).join("");
+    var foot = rows.length ? '<row r="' + total + '">' + text("A" + total, "Total of the rows showing", 6) + H.map(function (h, c) { return c && h[0] !== "Regular price" && sums[c] !== undefined ? '<c r="' + col(c) + total + '" s="7"><f>SUBTOTAL(109,' + col(c) + "2:" + col(c) + last + ")</f><v>" + sums[c] / 100 + "</v></c>" : ""; }).join("") + "</row>" : "";
+    var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', N = "http://schemas.openxmlformats.org/", M = N + "spreadsheetml/2006/main", O = N + "officeDocument/2006/relationships", P = N + "package/2006/", z = new JSZip();
+    z.file("[Content_Types].xml", X + '<Types xmlns="' + P + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+    z.file("_rels/.rels", X + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rId1" Type="' + O + '/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+    z.file("xl/workbook.xml", X + '<workbook xmlns="' + M + '" xmlns:r="' + O + '"><sheets><sheet name="Students" sheetId="1" r:id="rId1"/></sheets></workbook>');
+    z.file("xl/_rels/workbook.xml.rels", X + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rId1" Type="' + O + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + O + '/styles" Target="styles.xml"/></Relationships>');
+    z.file("xl/styles.xml", X + '<styleSheet xmlns="' + M + '"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="mmm\\ d\\,\\ yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3EAE4"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">' +
+      ['numFmtId="0" fontId="0" fillId="0"', 'numFmtId="0" fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"', 'numFmtId="164" fontId="0" fillId="0" applyNumberFormat="1"', 'numFmtId="165" fontId="0" fillId="0" applyNumberFormat="1"', 'numFmtId="0" fontId="0" fillId="0" applyAlignment="1"', 'numFmtId="0" fontId="0" fillId="0" quotePrefix="1" applyAlignment="1"', 'numFmtId="0" fontId="1" fillId="2" applyFont="1" applyFill="1"', 'numFmtId="164" fontId="1" fillId="2" applyFont="1" applyFill="1" applyNumberFormat="1"'].map(function (a) { return "<xf " + a + ' borderId="0" xfId="0"' + (/applyAlignment/.test(a) ? '><alignment vertical="top" wrapText="1"/></xf>' : "/>"); }).join("") + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+    z.file("xl/worksheets/sheet1.xml", X + '<worksheet xmlns="' + M + '"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>' + H.map(function (h, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + h[1] + '" customWidth="1"/>'; }).join("") +
+      '</cols><sheetData><row r="1">' + H.map(function (h, i) { return text(col(i) + "1", h[0], 1); }).join("") + "</row>" + body + foot + '</sheetData><autoFilter ref="A1:' + col(H.length - 1) + last + '"/></worksheet>');
+    return z.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   }
   function totals(s) {
     var t = { paid: 0, back: 0, kept: 0, came: 0, n: 0, left: 0 };
@@ -351,7 +631,7 @@
   function viewClass(key) {
     var c = classes[key]; if (!c) return go("classes");
     var P = c.pay, t = B.person(c.teacher);
-    var h = '<button class="lnk" data-go="classes">Back to classes</button><h1>' + esc(c.name) + '</h1><p class="soft">' + day(c.day, true) + (c.time ? ", " + time(c.time) : "") + " · " + esc(nameOf(c.teacher)) + "</p>";
+    var h = '<button class="lnk" data-go="classes">Back to instructor pay</button><h1>' + esc(c.name) + '</h1><p class="soft">' + day(c.day, true) + (c.time ? ", " + time(c.time) : "") + " · " + esc(nameOf(c.teacher)) + "</p>";
     if (c.over || c.came) h += '<div class="figs"><div><b>' + c.came + " of " + c.expected + "</b><span>came</span></div><div><b>" + money(c.collected) + "</b><span>paid by the students who came</span></div><div><b>" +
       (P.owner ? "None" : P.undecided ? money(P.seats) + "?" : money(P.total)) + "</b><span>" + (P.undecided ? "instructor’s share, under the minimum" : P.owner ? "your own class, no instructor pay" : c.payout ? "instructor pay, paid " + day(c.payout.on) : "instructor pay") + "</span></div></div>";
     if (c.unmarked) h += '<div class="todo"><p>' + plural(c.unmarked, "student") + " didn’t sign in. Tap <b>Update</b> to say whether they came, before you pay this class.</p></div>";
@@ -469,18 +749,24 @@
       each("[data-act]", function (o) { o.setAttribute("aria-pressed", String(o === b)); });
       el("edf").innerHTML = fields(r, act); el("edm").textContent = "";
       el("xs").addEventListener("click", function () {
-        var v = function (i) { return el(i) ? el(i).value.trim() : ""; };
-        if (act === "follow") { if (!v("xd")) return el("xd").focus(); return call("admin_seat_follow", { p_enrollment: r.id, p_on: v("xd") }, el("edm"), this, true); }
-        if (act === "note") { if (!v("xn")) return el("xn").focus(); return call("admin_student_note", { p_email: r.student_email, p_note: v("xn"), p_enrollment: r.id }, el("edm"), this, true); }
-        var a = { p_enrollment: r.id, p_action: act, p_on: v("xd") || null, p_note: v("xn") || null };
-        if (act === "refund") {
-          a.p_cents = cents(v("xa")); a.p_release = el("xr").checked;
-          if (!a.p_cents || a.p_cents < 0) return say(el("edm"), "Type the amount that went back.", 1);
-          if (a.p_cents > r.kept) return say(el("edm"), "Only " + money(r.kept) + " was paid for this class. Record the rest on the other class.", 1);
-        }
-        call("admin_seat_mark", a, el("edm"), this, true);
+        var w = ask(r, act, el("edm"));
+        if (w) call(w[0], w[1], el("edm"), this, true);
       });
     }); });
+  }
+  /* Reads the open fields. Returns [function, arguments], or null if something is missing. */
+  function ask(r, act, m) {
+    var v = function (i) { return el(i) ? el(i).value.trim() : ""; };
+    if (act === "follow") { if (!v("xd")) { el("xd").focus(); return null; } return ["admin_seat_follow", { p_enrollment: r.id, p_on: v("xd") }]; }
+    if (act === "note") { if (!v("xn")) { el("xn").focus(); return null; } return ["admin_student_note", { p_email: r.student_email, p_note: v("xn"), p_enrollment: r.id }]; }
+    var a = { p_enrollment: r.id, p_action: act, p_on: v("xd") || null, p_note: v("xn") || null };
+    if (act === "refund") {
+      a.p_cents = cents(v("xa")); a.p_release = el("xr").checked;
+      if (!a.p_cents || a.p_cents < 0) { say(m, "Type the amount that went back.", 1); return null; }
+      if (a.p_cents > r.kept) { say(m, "Only " + money(r.kept) + " was paid for this class. Record the rest on the other class.", 1); return null; }
+    }
+    if (act === "came" && !a.p_on) { say(m, WHY.need_date, 1); el("xd").focus(); return null; }
+    return ["admin_seat_mark", a];
   }
   var WHY = { need_date: "Pick the class date first.", more_than_paid: "That’s more than this order brought in.", already_recorded: "That refund is already recorded.", newer_change: "Something newer happened to this class. Undo that first.",
     she_signed_in: "This student signed in to the class. If that sign-in wasn’t them, choose “That sign-in wasn’t them” first.", already_taken: "This class is already marked as taken. Undo that first.", not_allowed: "This page is only for Erika’s sign-in." };
@@ -550,44 +836,57 @@
         if (!can.length) can = l;
         stripeTodo.push({ id: x.id, amount: x.amount, on: x.created ? dallas(x.created * 1000) : "", name: l[0].student_name || l[0].student_email, rows: can, guess: same.length === 1 ? same[0] : null });
       });
-      if (stripeTodo.length && !openSeat) route(true);
+      if (!stripeTodo.length || openSeat) return;
+      if (!el("grid")) return route(true);
+      el("todo").outerHTML = todo(); wireGo(el("todo")); wireTodo();      // leave the table alone: she may be typing in it
     }).catch(function (e) { console.error(e); });
   }
 
   /* ---------------------------------------------------- moving around --- */
-  function go(h) { openSeat = null; if (location.hash === "#" + h) route(); else location.hash = h; }
+  function go(h) { openSeat = panel = null; toast(""); if (location.hash === "#" + h) route(); else location.hash = h; }
   function wireGo(root) { Array.prototype.forEach.call(root.querySelectorAll("[data-go]"), function (b) { b.addEventListener("click", function () { go(b.getAttribute("data-go")); }); }); }
   function route(stay) {
-    var h = location.hash.slice(1), y = window.scrollY;
-    if (h.indexOf("class-") === 0) viewClass(h.slice(6)); else if (h.indexOf("student-") === 0) viewStudent(h.slice(8)); else if (h === "students") viewStudents(); else viewClasses();
-    each("[data-go]", function (b) { if (!b.closest("#found")) b.addEventListener("click", function () { go(b.getAttribute("data-go")); }); });
+    var h = location.hash.slice(1), y = window.scrollY; app.className = "st";
+    if (h.indexOf("class-") === 0) viewClass(h.slice(6)); else if (h.indexOf("student-") === 0) viewStudent(h.slice(8)); else if (h === "classes") viewClasses(); else viewStudents();
+    each("[data-go]", function (b) { if (!b.closest("#grid")) b.addEventListener("click", function () { go(b.getAttribute("data-go")); }); });
     each("[data-edit]", function (b) { b.addEventListener("click", function () { var i = b.getAttribute("data-edit"); openSeat = openSeat === i ? null : i; route(true); }); });
+    each("[data-floor]", function (b) { b.addEventListener("click", function () {
+      var c = classes[location.hash.slice(7)], v = b.getAttribute("data-floor"), k = QuintaPay.floorKey(c.slug, c.day);
+      changeState(function (s) { s.floors = s.floors || {}; if (v) s.floors[k] = v; else delete s.floors[k]; }, el("fm"));
+    }); });
+    wireTodo();
+    wireEditor();
+    window.scrollTo(0, stay ? y : 0);
+  }
+  function wireTodo() {
+    each("details.todo", function (t) { t.addEventListener("toggle", function () { todoOpen = t.open; }); });
     each("[data-later]", function (b) { b.addEventListener("click", function () {
       var ids = b.getAttribute("data-later").split(" "), last = ids.pop(), m = b.closest("li").querySelector(".msg"), on = nextMonth(TODAY);
       b.disabled = true;
       Promise.all(ids.map(function (i) { return sb.rpc("admin_seat_follow", { p_enrollment: i, p_on: on }); })).then(function () { call("admin_seat_follow", { p_enrollment: last, p_on: on }, m, b); });
     }); });
-    each("[data-floor]", function (b) { b.addEventListener("click", function () {
-      var c = classes[location.hash.slice(7)], v = b.getAttribute("data-floor"), k = QuintaPay.floorKey(c.slug, c.day);
-      changeState(function (s) { s.floors = s.floors || {}; if (v) s.floors[k] = v; else delete s.floors[k]; }, el("fm"));
-    }); });
     each("[data-sr]", function (b) { b.addEventListener("click", function () {
       var x = stripeTodo[+b.getAttribute("data-sr")], r = seatOf[b.getAttribute("data-seat")];
       call("admin_seat_mark", { p_enrollment: r.id, p_action: "refund", p_cents: x.amount, p_on: x.on || null, p_release: x.amount >= r.kept, p_stripe: x.id }, el("sr" + b.getAttribute("data-sr")), b);
     }); });
-    wireEditor();
-    window.scrollTo(0, stay ? y : 0);
   }
-  window.addEventListener("hashchange", function () { openSeat = null; if (D) route(); });
+  window.addEventListener("hashchange", function () { openSeat = panel = null; toast(""); if (D) route(); });
 
-  function load() {
+  /* Fetches everything and works it out again, without drawing. */
+  function read() {
     return Promise.all([sb.rpc("admin_student_book"), sb.rpc("admin_allocator_get")]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
-      if (!rs[0].data || !rs[0].data.ok) { app.innerHTML = '<h1>Students and pay</h1><p style="margin-top:12px">This page is Erika’s. Your own classes are on <a href="portal.html">the portal</a>.</p>'; return; }
-      var first = !D;
+      if (!rs[0].data || !rs[0].data.ok) return false;
       D = rs[0].data; S = (rs[1].data && rs[1].data.ok && rs[1].data.data) || {};
       TODAY = dallas(new Date().toISOString());
-      stripeTodo = []; build(); route(!first); checkStripe();
+      build(); return true;
+    });
+  }
+  function load() {
+    var first = !D;
+    return read().then(function (ok) {
+      if (!ok) { app.innerHTML = '<h1>Students and pay</h1><p style="margin-top:12px">This page is Erika’s. Your own classes are on <a href="portal.html">the portal</a>.</p>'; return; }
+      stripeTodo = []; route(!first); checkStripe();
     }).catch(function (e) {
       console.error(e);
       app.innerHTML = '<h1>Students and pay</h1><p style="margin-top:12px">That couldn’t be loaded' + (e && e.message ? " (" + esc(e.message) + ")" : "") + ". Refresh and try again.</p>";
