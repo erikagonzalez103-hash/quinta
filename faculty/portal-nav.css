@@ -26,13 +26,19 @@
 .fp-past{background:#F5F2EA;border:1px solid #E8E3D7;border-radius:10px;padding:14px 18px;margin:24px auto 0;
   max-width:820px;width:calc(100% - 2*var(--edge));font-size:16px;line-height:1.5;color:#2F332E}
 
+/* Pages that never defined the small pill button (outreach) still get one.
+   :where() keeps it weaker than any page's own version. */
+:where(.btn-sm){display:inline-block;padding:9px 18px;border-radius:999px;font:inherit;font-size:16px;text-decoration:none;
+  border:1px solid var(--sage-deep);color:var(--sage-deep);background:transparent;cursor:pointer}
+:where(.btn-sm.solid){background:var(--sage-deep);color:var(--cream)}
+
 @media(min-width:900px){
   .fp-on{padding-left:264px}
   .fp-on > header{display:none}
   .fp-on .fp-menu{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;width:264px;
-    overflow-y:auto;background:#EEF2EC;padding:26px 16px 16px;z-index:30}
+    overflow:hidden auto;background:#EEF2EC;padding:26px 16px 16px;z-index:30}
   .fp-logo{display:block;padding:0 14px 24px}
-  .fp-logo img{display:block;height:44px;width:auto}
+  .fp-logo img{display:block;width:100%;max-width:190px;height:auto}
   .fp-foot{margin-top:auto}
   .fp-gap{flex:1;min-height:18px}
 }
