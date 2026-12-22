@@ -31,6 +31,10 @@
   .cal-cell.empty:hover{border:none;box-shadow:none}
   .cal-cell.today{border-color:var(--sage-deep);border-width:1.5px}
   .cal-cell.has{background:var(--cream)}
+  .cal-cell.hol{background:#FBF6E8}
+  .cal-hol{font-size:9.5px;line-height:1.2;color:#6B551C;font-weight:600}
+  .cal-hols{font-size:.86rem;color:#6B551C;margin:8px 0 0}
+  .legend-key.hol{background:#FBF6E8;border:1px solid #E2D3A6}
   .cal-num{font-size:10.5px;color:var(--sage);text-align:right;line-height:1.2}
   .cal-ev{margin-top:2px;border-radius:4px;padding:2px 4px;font-size:9.5px;line-height:1.25;overflow:hidden}
   .cal-ev.mine{background:var(--sage-deep);color:#fff}
@@ -38,7 +42,7 @@
   .cal-ev .cal-t{font-weight:600;display:block}
   .cal-ev .cal-c{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cal-ev .cal-who{display:block;opacity:.75;font-style:italic}
-  @media(max-width:620px){ .cal-cell{min-height:46px} .cal-ev .cal-who{display:none} }
+  @media(max-width:620px){ .cal-cell{min-height:46px} .cal-ev .cal-who,.cal-hol{display:none} }
 
   /* ----- live conflict feedback ----- */
   #plan-feedback{margin:14px 0 4px}
@@ -146,7 +150,7 @@
 
     <div class="scard">
       <h2>The shared calendar</h2>
-      <p class="hint">Everything the faculty has scheduled — so you can see the room before you pick. <span class="legend-key mine"></span> yours · <span class="legend-key theirs"></span> another instructor's. Click any day to load that date into the form.</p>
+      <p class="hint">Everything the faculty has scheduled — so you can see the room before you pick. <span class="legend-key mine"></span> yours · <span class="legend-key theirs"></span> another instructor's · <span class="legend-key hol"></span> a holiday or election day. Click any day to load that date into the form.</p>
       <div id="shared-cal"><p class="sess-meta">Loading the calendar…</p></div>
     </div>
 
@@ -207,6 +211,7 @@
 
 <script src="../js/supabase-2.110.1.min.js"></script>
 <script src="../classes.js?v=47"></script>
+<script src="../js/quinta-holidays.js?v=1"></script>
 <script>
 (function () {
   "use strict";
@@ -319,6 +324,12 @@
     var hh = h % 12 === 0 ? 12 : h % 12;
     return hh + ":" + m + (h < 12 ? " AM" : " PM");
   }
+
+  /* Holidays, Easter weekend and Texas election days (js/quinta-holidays.js). Shown on the calendar
+     so nobody has to remember the date; picking one is not warned about or
+     blocked (Erika, 22 Dec 2026). If that file doesn't load, the calendar works
+     as before, just without them. */
+  function holidayOn(date) { return typeof quintaHoliday === "function" ? quintaHoliday(date) : null; }
 
   function monthKey(d) { return d.slice(0, 7); }
 
@@ -683,6 +694,7 @@
       var startPad = first.getDay();
       var daysIn = new Date(year, month + 1, 0).getDate();
 
+      var hols = [];
       html += '<div class="cal-month"><div class="cal-title">' + label + "</div>";
       html += '<div class="cal-grid">';
       ["S", "M", "T", "W", "T", "F", "S"].forEach(function (d) {
@@ -695,11 +707,13 @@
         var items = (byDate[iso] || []).sort(function (a, b) {
           return String(a.start_time).localeCompare(String(b.start_time));
         });
-        var cls = "cal-cell";
+        var cls = "cal-cell", hol = holidayOn(iso);
+        if (hol) { cls += " hol"; hols.push(label.split(" ")[0] + " " + day + ": " + hol.name); }
         if (iso === todayStr) cls += " today";
         if (items.length) cls += " has";
         html += '<div class="' + cls + '" data-date="' + iso + '">';
         html += '<div class="cal-num">' + day + "</div>";
+        if (hol) html += '<div class="cal-hol">' + esc(hol.short) + "</div>";
         items.forEach(function (s) {
           var mine = String(s.instructor_email || "").toLowerCase() === userEmail;
           html += '<div class="cal-ev ' + (mine ? "mine" : "theirs") + '" title="' +
@@ -712,7 +726,9 @@
         });
         html += "</div>";
       }
-      html += "</div></div>";
+      html += "</div>";
+      if (hols.length) html += '<p class="cal-hols">' + esc("Dates to know: " + hols.join(", ")) + "</p>";
+      html += "</div>";
     }
 
     box.innerHTML = html;

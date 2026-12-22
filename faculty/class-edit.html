@@ -401,12 +401,46 @@
         showGate("No class to edit yet", "Once you've added a date for your class in My classes, it shows up here. If you think it should be here already, email hello@quintaand.co.");
         return;
       }
+      if (!all) { start(mine, null); return; }
+      /* Erika can edit every class, but her page opens on the ones she
+         teaches (22 Dec): the same list as the portal's "Teaching" line. The
+         rest sit in a second group. If her record can't be read, or matches
+         nothing, she gets the plain full list. */
+      sb.from("faculty").select("classes").eq("email", email).maybeSingle().then(function (f) {
+        var own = [];
+        ((f && f.data && f.data.classes) || []).forEach(function (n) {
+          var c = findClass(n, mine);
+          if (c && own.indexOf(c) === -1) own.push(c);
+        });
+        start(mine, own.length ? own : null);
+      });
+    });
+
+    function norm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+    // Same matching as the class menu in schedule.html: exact first, then how the name starts.
+    function findClass(n, list) {
+      n = norm(n);
+      if (!n) return null;
+      return list.filter(function (c) { return norm(c.name) === n || norm(c.slug) === n; })[0] ||
+             list.filter(function (c) { return norm(c.name).indexOf(n) === 0 || n.indexOf(norm(c.name)) === 0; })[0] || null;
+    }
+
+    function start(mine, own) {
       $("gate").style.display = "none";
       $("editor").style.display = "block";
       var sel = $("f-class");
-      mine.forEach(function (c) {
-        var o = document.createElement("option"); o.value = c.slug; o.textContent = c.name; sel.appendChild(o);
-      });
+      function addTo(box, list) {
+        list.forEach(function (c) {
+          var o = document.createElement("option"); o.value = c.slug; o.textContent = c.name; box.appendChild(o);
+        });
+      }
+      if (own) {
+        [["Classes you teach", own],
+         ["All other classes", mine.filter(function (c) { return own.indexOf(c) === -1; })]].forEach(function (g) {
+          if (!g[1].length) return;
+          var og = document.createElement("optgroup"); og.label = g[0]; addTo(og, g[1]); sel.appendChild(og);
+        });
+      } else addTo(sel, mine);
       if (mine.length > 1) $("pick-row").style.display = "block";
       /* Mark the classes someone has edited here, with who and when, so Erika
          can see at a glance what changed (8 Oct). */
@@ -426,7 +460,7 @@
         open(sel.value);
       });
       open(sel.value);
-    });
+    }
   });
 })();
 </script>
