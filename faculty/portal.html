@@ -33,6 +33,17 @@
   #gate{max-width:520px;margin:0 auto;padding:80px 20px;text-align:center}
   #portal{display:none}
   .signout{font-size:.9rem}
+  .pview{display:none}
+  .pview.on{display:block}
+  .detail.portal-head{max-width:900px}
+  .pview > .card-grid{margin-top:26px}
+  .need-row{display:flex;justify-content:space-between;align-items:center;gap:10px 18px;padding:15px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .need-row:last-child{border-bottom:none}
+  .need-row > div{flex:1 1 260px}
+  .need-row p{margin:2px 0 0;color:#5A5E55;font-size:16px;line-height:1.5}
+  .portal-head .btn-sm{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;font-size:16px}
+  .portal-head .pcard .hint{color:#5A5E55;font-size:16px}
+  .portal-head .st-todo{color:#7A5510}
   @media(max-width:720px){.card-grid{grid-template-columns:1fr}}
 </style>
 <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "4d1040aa058d40038ba0cf67b562c42e"}'></script><!-- End Cloudflare Web Analytics -->
@@ -45,6 +56,7 @@
 
   gtag('config', 'G-QM9XPPN7XC');
 </script>
+<link rel="stylesheet" href="portal-nav.css?v=1">
 </head>
 <body data-page="faculty-portal" data-root="../">
 
@@ -53,25 +65,29 @@
     <a href="../index.html" class="wordmark"><img class="logo-img" src="../brand/logo-stacked-sage.svg" alt="Quinta &amp; Co. — home" width="171" height="32"></a>
     <div class="bar-right">
       <nav class="top">
-        <a href="todo.html">My to-do</a>
-        <a href="schedule.html">My classes</a>
-        <a href="class-edit.html">Edit my class</a>
-        <a href="kit-cyber.html">This week's kit</a>
-        <a href="outreach.html">Outreach scripts</a>
+        <!-- Only seen if portal-nav.js can't load. The menu lives there. -->
+        <a href="#home">To-do</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="class-edit.html">Class page</a>
         <a href="sign-in.html">Sign-in codes</a>
-        <a href="gusto-guide.html">Gusto guide</a>
+        <a href="#post">Post</a>
+        <a href="outreach.html">Scripts</a>
+        <a href="#past">Past</a>
+        <a href="#paid">Getting paid</a>
+        <a href="#resources">Resources</a>
         <!-- Erika only: lists students across every class, so it is revealed
              by email below rather than shown to the whole faculty. The page
              and its RPCs refuse anyone else regardless. -->
-        <a href="attendance.html" id="adminlink" style="display:none">Unmatched check-ins</a>
+        <a href="attendance.html" id="adminlink" style="display:none">Check-ins</a>
         <!-- Erika only (19 Oct): the October 21 RSVP list as a spreadsheet.
              admin_event_rsvps() refuses every other email. -->
-        <a href="#" id="rsvplink" style="display:none">Download RSVPs</a>
+        <a href="#rsvps" id="rsvplink" style="display:none">RSVPs</a>
         <a href="#" id="signout" class="signout" style="display:none">Sign out</a>
       </nav>
     </div>
   </div>
 </header>
+<script src="portal-nav.js?v=1"></script>
 
 <main>
   <!-- Shown while checking the session, or when there isn't one -->
@@ -85,85 +101,65 @@
   <!-- The portal itself; filled in from the faculty table after sign-in -->
   <section class="detail wrap portal-head" id="portal">
     <p class="phase-label">Faculty Portal · Private</p>
-    <h1 id="welcome">Welcome</h1>
-    <p class="portal-sub" id="teaching-line"></p>
-
-    <div class="card-grid">
-
-      <!-- Shown only to a teacher with no 21 October session yet, and gone by
-           itself once she adds one (see oct21Reminder below). Until 6 Oct the
-           portal's 15-day lead-time rule had started to block the date, and
-           before that the one-room-per-hour rule did - so some tried and were
-           refused. The copy says so, so nobody assumes it's still broken. -->
-      <div class="pcard full" id="oct21-card" style="display:none;border-color:var(--sage-deep);background:#EEF2EC">
-        <h2>Add your October 21 class</h2>
-        <p class="hint">You're teaching at Fork, Femme &amp; Foundations on Wednesday, October 21, but your class isn't on the schedule yet — so nobody can book it, and your poll link can't send people to it. Pick 10am, 1pm or 3pm, in person at kiln or online.</p>
-        <p class="hint"><strong>If you tried before and it wouldn't let you, that's fixed now.</strong> Two of our rules were blocking the 21st, and both have been changed. It takes about a minute.</p>
-        <a class="btn-sm solid" href="schedule.html">Add my October 21 class</a>
+    <div class="pview on" data-view="home">
+      <h1 id="welcome">Welcome</h1>
+      <p class="portal-sub" id="teaching-line"></p>
+      <div class="card-grid">
+        <!-- Built from her own record each time she opens the page (see
+             renderNeeds), so nothing here can go out of date. -->
+        <div class="pcard full">
+          <h2>What needs you</h2>
+          <div id="needs"><p class="hint">Checking…</p></div>
+        </div>
+        <div class="pcard" id="next-card">
+          <h2>My next class</h2>
+          <p class="hint" id="next-text">Checking your schedule…</p>
+          <a class="btn-sm" href="sign-in.html">Sign-in codes</a>
+        </div>
+        <div class="pcard">
+          <h2>This week's post</h2>
+          <p class="hint" id="home-post"></p>
+          <a class="btn-sm" id="home-post-btn" href="#post">Open the post</a>
+        </div>
       </div>
+    </div>
 
-      <div class="pcard full">
-        <h2>This week's kit</h2>
-        <p class="hint">Cyber Week: 15% off every class, including yours, Monday, November 30 through Sunday, December 6. Save Quinta's video to your phone in one tap, and your caption and hashtags are ready to copy with your own link already in them. Post on Instagram, LinkedIn and Facebook.</p>
-        <a class="btn-sm solid" href="kit-cyber.html">Open this week's kit</a>
-        <p class="hint" style="margin:12px 0 0;font-size:.85rem">Looking for an earlier week? <a href="kit-shopsmall.html">Black Friday carousel, Nov 27</a> · <a href="kit-bubbly2.html">Books Before Bubbly, “Same $99”, Nov 24</a> · <a href="kit-bubbly.html">Books Before Bubbly, Nov 16</a> · <a href="kit-week3.html">Week 3, the reel</a> · <a href="kit-week2.html">Week 2, the poll</a> · <a href="kit.html">Week 1, the reel</a></p>
+    <div class="pview" data-view="post">
+      <h1>This week's post</h1>
+      <p class="portal-sub">One post a week, ready to go, with your link already in it.</p>
+      <div class="card-grid">
+        <div class="pcard full" id="post-card"></div>
       </div>
+    </div>
 
-      <div class="pcard full">
-        <h2>Outreach scripts for October 21</h2>
-        <p class="hint">What to say when you invite someone yourself: a text, an email, what to say over coffee, and a follow-up. One set for women thinking about starting, one for women already in business, plus answers to the usual "not right now." Your link is already in every script, with a Copy button.</p>
-        <a class="btn-sm solid" href="outreach.html">Open the scripts</a>
-      </div>
-
-      <div class="pcard full">
-        <h2>My to-do</h2>
-        <p class="hint">Everything we need from you before Fork, Femme &amp; Foundations on 21 October — dates, what you're teaching, which block. It saves as you go, and only you and Erika can see it.</p>
-        <a class="btn-sm solid" href="todo.html">Open my to-do list</a>
-      </div>
-
-      <div class="pcard full">
-        <h2>My classes</h2>
-        <p class="hint">Your teaching rhythm is two classes a month — one daytime, one evening — on whatever days work for you. Pick your dates; nothing goes through Erika's desk.</p>
-        <a class="btn-sm solid" href="schedule.html">Schedule my classes</a>
-      </div>
-
-      <div class="pcard full">
-        <h2>My class page</h2>
-        <p class="hint">Change your class description, what you'll cover, what students walk out with, and anything they should know before they come. Your class page shows the change as soon as you save.</p>
-        <a class="btn-sm solid" href="class-edit.html">Edit my class</a>
-      </div>
-
-      <div class="pcard full">
-        <h2>Sign-in codes for my classes</h2>
-        <p class="hint">A QR code for every class date you've scheduled. Put the title slide up while people settle — they scan, type their name, and the class is marked off for them. Nothing to send us afterwards.</p>
-        <a class="btn-sm solid" href="sign-in.html">Get my codes</a>
-      </div>
-
-      <div class="pcard full" id="ref-card" style="display:none">
+    <div class="pview" data-view="link">
+      <h1>My link</h1>
+      <p class="portal-sub">Everyone who signs up through your link is credited to you.</p>
+      <div class="card-grid">
+<div class="pcard full" id="ref-card">
         <h2>Your referral link</h2>
         <p class="hint">Every woman who reaches the site through your link is credited to you when she signs up — your seats pay you 85%, a colleague's class pays you 35%. It works on any page, from any city, starting now.</p>
         <div class="doc-row">
-          <span class="doc-name" id="ref-link" style="word-break:break-all"></span>
+          <span class="doc-name" id="ref-link" style="word-break:break-all">Your link shows here once your name is on file.</span>
           <button class="btn-sm solid" id="ref-copy" type="button">Copy my link</button>
         </div>
       </div>
-
-      <div class="pcard full" id="sale-card" style="display:none">
-        <h2>Your fall sale link</h2>
-        <p class="hint">This is the <em>only</em> place these prices exist — 25% off, and anyone who finds the class on their own still pays full. Every booking through your link is credited to you: your own class pays you 85%, a colleague's pays you 35%.</p>
-        <p class="hint" id="sale-whats-in"></p>
-        <div class="doc-row">
-          <span class="doc-name" id="sale-code" style="letter-spacing:.08em"></span>
-        </div>
-        <div class="doc-row">
-          <span class="doc-name" id="sale-link" style="word-break:break-all"></span>
-          <button class="btn-sm solid" id="sale-copy" type="button">Copy my sale link</button>
-        </div>
       </div>
+    </div>
 
+    <div class="pview" data-view="past">
+      <h1>Past campaigns</h1>
+      <p class="portal-sub">Old marketing, out of the way. Nothing is deleted, but the dates and prices on these have ended.</p>
+      <div class="card-grid">
+        <div class="pcard full" id="past-list"></div>
+      </div>
+    </div>
 
-
-      <div class="pcard full">
+    <div class="pview" data-view="paid">
+      <h1>Getting paid</h1>
+      <p class="portal-sub">Your W-9 and direct deposit, set up once.</p>
+      <div class="card-grid">
+<div class="pcard full">
         <h2>Taxes &amp; getting paid</h2>
         <p class="hint">Quinta &amp; Co. pays faculty through Gusto. Your tax paperwork happens there — securely, once.</p>
         <div class="doc-row">
@@ -184,8 +180,14 @@
           <em>Why Gusto?</em> When you finish onboarding there, your W-9 is collected securely, direct deposit is set up, and your 1099-NEC arrives automatically each January — nothing to chase.
         </div>
       </div>
+      </div>
+    </div>
 
-      <div class="pcard">
+    <div class="pview" data-view="resources">
+      <h1>Resources</h1>
+      <p class="portal-sub">Your documents, the Quinta packet, and your profiles, all on one page.</p>
+      <div class="card-grid">
+<div class="pcard">
         <h2>My documents</h2>
         <p class="hint">Signed agreements on file with Quinta &amp; Co. Only you and Erika can see these.</p>
         <div class="doc-row">
@@ -198,15 +200,13 @@
         </div>
         <a class="btn-sm solid" href="documents.html" style="margin-top:14px">Upload a signed document</a>
       </div>
-
-      <div class="pcard">
+<div class="pcard">
         <h2>Faculty resources</h2>
         <p class="hint">The Quinta packet — our pitch, story, and how to talk about us anywhere — plus the shared drive for working files.</p>
         <a class="btn-sm solid" href="resources.html">Open resources</a>
         <a class="btn-sm" href="https://drive.google.com/drive/folders/1L0hmQ6aRD2_IS9noDzQY0Z7dGEMzigXR?usp=sharing" target="_blank" rel="noopener" style="margin-left:8px">Shared drive</a>
       </div>
-
-      <div class="pcard full">
+<div class="pcard">
         <h2>My social profiles</h2>
         <p class="hint">Social is Quinta &amp; Co.'s main marketing avenue — we tag and feature faculty when promoting classes. Add every profile you have (at least one), set to <strong>public</strong> so students can find you. Business pages count too (and help even more).</p>
         <div class="doc-row">
@@ -237,8 +237,7 @@
         <p class="hint" style="margin-top:14px">Don't have one of these yet? That's okay — you'll need to create it before your class is promoted.</p>
         <a class="btn-sm solid" href="profile-edit.html">Add my social profiles</a>
       </div>
-
-      <div class="pcard">
+<div class="pcard">
         <h2>My public profile</h2>
         <p class="hint">What students will see on quintaand.co.</p>
         <div class="doc-row">
@@ -251,7 +250,20 @@
         </div>
         <a class="btn-sm solid" href="profile-edit.html" style="margin-top:14px">Update my profile</a>
       </div>
+      </div>
+    </div>
 
+    <div class="pview" data-view="rsvps">
+      <h1>RSVP lists</h1>
+      <p class="portal-sub">Event RSVPs as a spreadsheet. Only you can see this page.</p>
+      <div class="card-grid">
+        <div class="pcard full">
+          <div class="doc-row">
+            <span class="doc-name">Fork, Femme &amp; Foundations, October 21</span>
+            <button class="btn-sm" id="rsvp-dl" type="button">Download RSVPs</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <p class="class-disclaimer" style="margin-top:34px">This portal is private to you and Quinta &amp; Co. Tax documents are handled through Gusto — never posted publicly.</p>
@@ -272,8 +284,6 @@
   </div>
 </footer>
 
-<script src="../config.js?v=8"></script>
-<script src="../classes.js?v=47"></script>
 <script src="../js/supabase-2.110.1.min.js"></script>
 <script>
 (function () {
@@ -383,7 +393,6 @@
     if (refCode) refCode += REF_YEAR;
     if (refCode) {
       var refUrl = "https://quintaand.co/foundations.html?ref=" + refCode;
-      document.getElementById("ref-card").style.display = "block";
       document.getElementById("ref-link").textContent = refUrl;
       var copyBtn = document.getElementById("ref-copy");
       copyBtn.addEventListener("click", function () {
@@ -395,48 +404,6 @@
         }
       });
     }
-
-    /* The fall sale link. Wrapped whole: this portal is how faculty schedule
-       their classes, and a sale that has ended — or a config typo — must never
-       be the reason a teacher can't get in. Card stays hidden on any error. */
-    try {
-      var sale = (window.QUINTA_CONFIG && window.QUINTA_CONFIG.SALE) || null;
-      var firstName = refName ? refName.split(" ")[0].toLowerCase().replace(/[^a-z0-9-]/g, "") : "";
-      var onSale = sale && sale.CLASSES ? Object.keys(sale.CLASSES) : [];
-      var hasCode = sale && sale.CODES && sale.CODES.indexOf(firstName) !== -1;
-
-      /* No sale on, or no short link built for her, means no card. A dead
-         link in front of a teacher is worse than no link at all. */
-      if (firstName && hasCode && onSale.length) {
-        var saleUrl = "https://quintaand.co/go/" + firstName + "fall25";
-        document.getElementById("sale-code").textContent = (firstName + "fall25").toUpperCase();
-        document.getElementById("sale-link").textContent = saleUrl;
-
-        /* Named from config, so this line stays true as teachers opt in
-           rather than going stale the moment the sale grows. */
-        var names = onSale.map(function (slug) {
-          var c = (typeof QUINTA_CLASSES !== "undefined" ? QUINTA_CLASSES : [])
-                    .filter(function (x) { return x.slug === slug; })[0];
-          return c ? c.name : slug;
-        });
-        var list = names.length === 1 ? names[0]
-                 : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-        document.getElementById("sale-whats-in").textContent =
-          "In the sale right now: " + list + ". Your link credits you for any of them. " +
-          "Want your own class in the sale? Tell Erika and she'll add it.";
-
-        var saleBtn = document.getElementById("sale-copy");
-        saleBtn.addEventListener("click", function () {
-          function done() { saleBtn.textContent = "Copied ✓"; setTimeout(function () { saleBtn.textContent = "Copy my sale link"; }, 2000); }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(saleUrl).then(done).catch(function () { window.prompt("Copy your sale link:", saleUrl); });
-          } else {
-            window.prompt("Copy your sale link:", saleUrl);
-          }
-        });
-        document.getElementById("sale-card").style.display = "block";
-      }
-    } catch (e) { /* the schedule matters more than the sale card */ }
 
     // Socials: URL on file = done; visibility chip shows public/private/unconfirmed.
     function setSocial(key) {
@@ -468,46 +435,124 @@
       var kinds = d.data.map(function (x) { return x.kind; });
       if (!(row && row.agreement_signed_on) && kinds.indexOf("agreement") !== -1) {
         setStatus("doc-agreement", true, "Uploaded — with Erika for review", "");
+        FLAGS.agreement = false; renderNeeds();
       }
       if (!(row && row.media_release_signed_on) && kinds.indexOf("media_release") !== -1) {
         setStatus("doc-media", true, "Uploaded — with Erika for review", "");
+        FLAGS.media = false; renderNeeds();
       }
     });
     setStatus("doc-headshot", !!(row && row.headshot_on_file), "On file", "Needed");
     setStatus("doc-bio", !!(row && row.bio_short), "On file", "Needed");
 
-    oct21Reminder(session);
+    var url = function (k) { return row && row[k + "_url"]; };
+    var socials = ["linkedin", "instagram", "facebook"].filter(url);
+    FLAGS.gusto = !gustoDone;
+    FLAGS.agreement = !(row && row.agreement_signed_on);
+    FLAGS.media = !(row && row.media_release_signed_on);
+    FLAGS.profile = !(row && row.headshot_on_file && row.bio_short);
+    FLAGS.social = !socials.length && !hasBiz;
+    FLAGS.socialPrivate = socials.some(function (k) { return row[k + "_is_public"] === false; });
+    renderNeeds();
+    renderPosts();
+    route();
+    nextClass(session);
   }
 
-  /* Has she got a class on 21 October? Asked of class_sessions directly, so
-     the reminder is never out of date: it shows until her session exists and
-     not a moment after. Quiet on any error - a reminder must never be the
-     thing that breaks the portal. Off once the day arrives. */
-  function oct21Reminder(session) {
-    try {
-      var today = new Date();
-      var stamp = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
-      if (stamp >= "2026-10-21") return;
-      var email = String(session.user.email || "").toLowerCase();
-      sb.from("class_sessions").select("id,status")
-        .eq("session_date", "2026-10-21").ilike("instructor_email", email)
-        .then(function (res) {
-          if (res.error) { console.error(res.error); return; }
-          var live = (res.data || []).filter(function (s) { return s.status !== "canceled"; });
-          if (!live.length) document.getElementById("oct21-card").style.display = "block";
-        });
-    } catch (e) { console.error(e); }
+  var FLAGS = {};   // what her record still lacks, filled by renderPortal
+
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
   }
+
+  function renderNeeds() {
+    var list = [];
+    if (FLAGS.noClass) list.push(["Add your class dates", "Nothing is on your schedule yet, so nobody can book you.", "Schedule a class", "schedule.html"]);
+    if (FLAGS.gusto) list.push(["Finish your Gusto setup", "Your W-9 and direct deposit, about ten minutes, once.", "Set up Gusto", "gusto-guide.html"]);
+    if (FLAGS.agreement) list.push(["Send your signed instructor agreement", "Upload a PDF or a clear photo of the signed pages.", "Upload it", "documents.html"]);
+    if (FLAGS.media) list.push(["Send your signed media release", "Upload a PDF or a clear photo of the signed pages.", "Upload it", "documents.html"]);
+    if (FLAGS.profile) list.push(["Finish your public profile", "Students see your headshot and bio before they book.", "Update my profile", "profile-edit.html"]);
+    if (FLAGS.social) list.push(["Add a social profile", "At least one, set to public, so we can tag you.", "Add my profiles", "profile-edit.html"]);
+    else if (FLAGS.socialPrivate) list.push(["Set your social profiles to public", "Students can't find a profile that's private.", "Update my profiles", "profile-edit.html"]);
+    document.getElementById("needs").innerHTML = list.length ? list.map(function (n) {
+      return '<div class="need-row"><div><span class="doc-name">' + n[0] + '</span><p>' + n[1] +
+             '</p></div><a class="btn-sm solid" href="' + n[3] + '">' + n[2] + '</a></div>';
+    }).join("") : '<p class="hint" style="margin:0">Nothing right now. You\'re all set.</p>';
+  }
+
+  /* Her next class, asked of class_sessions directly so it is never out of
+     date. Quiet on any error: this must never be what breaks the portal. */
+  function nextClass(session) {
+    var out = document.getElementById("next-text");
+    try {
+      var d = new Date();
+      var today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      sb.from("class_sessions").select("class_name,session_date,start_time,format,status")
+        .gte("session_date", today).ilike("instructor_email", String(session.user.email || "").toLowerCase())
+        .order("session_date").order("start_time")
+        .then(function (res) {
+          if (res.error) { console.error(res.error); out.textContent = "Your dates are on the Schedule page."; return; }
+          var next = (res.data || []).filter(function (x) { return x.status !== "canceled"; })[0];
+          FLAGS.noClass = !next;
+          renderNeeds();
+          if (!next) { out.textContent = "Nothing scheduled yet."; return; }
+          var p = String(next.start_time || "").split(":"), h = Number(p[0]);
+          var when = new Date(next.session_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+          out.textContent = next.class_name + ". " + when + ", " + ((h % 12) || 12) + ":" + (p[1] || "00") + (h < 12 ? " AM" : " PM") +
+            ", " + (next.format === "in-person" ? "in person" : "online") + ".";
+        });
+    } catch (e) { console.error(e); out.textContent = "Your dates are on the Schedule page."; }
+  }
+
+  /* This week's post and Past campaigns both come from the list in
+     portal-nav.js, by date, so neither is ever edited here. */
+  function renderPosts() {
+    var kit = window.quintaCurrentKit ? window.quintaCurrentKit() : null;
+    var past = window.quintaPastKits ? window.quintaPastKits() : [];
+    document.getElementById("post-card").innerHTML = kit
+      ? '<h2>' + esc(kit.name) + '</h2><p class="hint">' + esc(kit.when) + (kit.hint ? ". " + esc(kit.hint) : "") +
+        '</p><a class="btn-sm solid" href="' + esc(kit.href) + '">Open this week\'s post</a>'
+      : '<h2>The next post isn\'t up yet</h2><p class="hint" style="margin:0">It will show here as soon as it\'s ready. Until then, the outreach scripts and your link always work.</p>';
+    document.getElementById("home-post").textContent = kit ? kit.name + ", " + kit.when + "." : "The next one isn't up yet.";
+    document.getElementById("home-post-btn").style.display = kit ? "" : "none";
+    document.getElementById("past-list").innerHTML = past.map(function (k) {
+      return '<div class="doc-row"><span><span class="doc-name">' + esc(k.name) + '</span> <span style="color:#5A5E55">' + esc(k.when) +
+             '</span></span><a class="btn-sm" href="' + esc(k.href) + '" aria-label="Open ' + esc(k.name) + '">Open</a></div>';
+    }).join("");
+  }
+
+  /* One page, several views, chosen by the # in the address. Anything
+     unknown (including a sign-in link's long token) opens To-do. */
+  var isErika = false;
+  window.quintaPortalView = function () {
+    var v = window.location.hash.slice(1);
+    var known = ["home", "post", "link", "past", "paid", "resources", "rsvps"].indexOf(v) !== -1;
+    return known && (v !== "rsvps" || isErika) ? v : "home";
+  };
+  function signOut() { sb.auth.signOut().then(function () { window.location.replace("login.html"); }); }
+  function route(ev) {
+    if (window.location.hash === "#sign-out") { if (sb) signOut(); return; }
+    var v = window.quintaPortalView();
+    Array.prototype.forEach.call(document.querySelectorAll(".pview"), function (x) {
+      x.classList.toggle("on", x.getAttribute("data-view") === v);
+    });
+    if (window.quintaMarkMenu) window.quintaMarkMenu();
+    if (ev) window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
 
   if (!sb) { showGate("Sign-in isn't loading", "Please refresh, or email hello@quintaand.co."); return; }
 
   document.getElementById("signout").addEventListener("click", function (ev) {
     ev.preventDefault();
-    sb.auth.signOut().then(function () { window.location.replace("login.html"); });
+    signOut();
   });
 
   sb.auth.getSession().then(function (res) {
     var session = res.data ? res.data.session : null;
+    if (session && window.location.hash === "#sign-out") { signOut(); return; }
     if (!session) {
       showGate("You're not signed in", "Faculty sign-in uses a one-time email link — no password to remember.");
       return;
@@ -516,7 +561,9 @@
       var al = document.getElementById("adminlink");
       if (al) { al.style.display = ""; }
       var rl = document.getElementById("rsvplink");
-      if (rl) { rl.style.display = ""; rl.addEventListener("click", downloadRsvps); }
+      if (rl) { rl.style.display = ""; }
+      isErika = true;
+      document.getElementById("rsvp-dl").addEventListener("click", downloadRsvps);
     }
     // RLS means this only ever returns the signed-in instructor's own row.
     sb.from("faculty").select("*").eq("email", session.user.email.toLowerCase()).maybeSingle()
