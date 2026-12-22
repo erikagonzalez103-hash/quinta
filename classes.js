@@ -165,7 +165,7 @@ const QUINTA_CLASSES = [
   },
   {
     slug: "bookkeeping-2", track: "foundations", phase: "Keep the books", phaseNum: "02", stage: "Up and running",
-    open: true,               // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
+    open: false, soon: true,  // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
     name: "Bookkeeping II — Prep for your bookkeeper",
     teacher: "Tara Johnson",   // has a teacher = "Open now" on the hub, dates or not (Erika, 13 Nov)
     price: 99,
@@ -283,7 +283,7 @@ const QUINTA_CLASSES = [
   },
   {
     slug: "certification", track: "foundations", phase: "Build to last", phaseNum: "03", stage: "Established",
-    open: false, soon: true,  // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
+    open: true,               // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
     name: "Get certified — WBE / MBE / DBE",
     teacher: "Erika Gonzalez Harrison",   // has a teacher = "Open now" on the hub, dates or not (Erika, 13 Nov)
     price: 299,
@@ -463,7 +463,7 @@ const QUINTA_CLASSES = [
   },
   {
     slug: "module-1", track: "practice", phase: null, phaseNum: null, stage: "Just starting",
-    open: false, soon: true,  // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
+    open: true,               // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
     name: "Module 1: Your First AI Workflow",
     teacher: "Erika Gonzalez Harrison",   // has a teacher = "Open now" on the hub, dates or not (Erika, 13 Nov)
     price: 150,
@@ -482,7 +482,7 @@ const QUINTA_CLASSES = [
   },
   {
     slug: "module-2", track: "practice", phase: null, phaseNum: null, stage: "Up and running",
-    open: false, soon: true,  // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
+    open: true,               // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
     name: "Module 2 — Build your AI assistant",
     teacher: "Erika Gonzalez Harrison",   // has a teacher = "Open now" on the hub, dates or not (Erika, 13 Nov)
     price: 200,
@@ -501,7 +501,7 @@ const QUINTA_CLASSES = [
   },
   {
     slug: "module-3", track: "practice", phase: null, phaseNum: null, stage: "Established",
-    soon: true,   // no dates set yet - waitlist until Module 3 is scheduled
+    open: true,               // AUTO: set from Cal.com by tools/sync-class-dates.mjs — edit dates in the portal, not here
     name: "Module 3 — Real databases & automation",
     teacher: "Erika Gonzalez Harrison",   // has a teacher = "Open now" on the hub, dates or not (Erika, 13 Nov)
     price: 299,
