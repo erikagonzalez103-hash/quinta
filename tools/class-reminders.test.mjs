@@ -1,4 +1,4 @@
-import { run, dallas, dayAfter, message } from "./class-reminders.mjs";
+import { run, dallas, dayAfter, message } from "../supabase/functions/class-reminders/reminders.mjs";
 
 const env = { SUPABASE_SERVICE_ROLE_KEY: "svc", RESEND_API_KEY: "rsnd" };
 const CLASSES = [

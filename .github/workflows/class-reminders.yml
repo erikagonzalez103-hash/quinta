@@ -1,9 +1,13 @@
 # The day before each class, remind its teacher to get their slides.
 #
-# Looks every hour and sends each class's reminder once, from 9 AM Dallas
-# time. See tools/class-reminders.mjs for how it avoids sending twice.
+# This is the backup. Supabase's own clock sends the reminders at 9 AM Dallas
+# time (supabase/sql/2026-12-22-class-reminders-9am.sql); GitHub's timer can be
+# hours late. If the 9 AM one worked, this sends nothing. If it didn't, this
+# sends them, and fails out loud if it can't. See
+# supabase/functions/class-reminders/reminders.mjs.
 #
-# TO PAUSE IT: Actions tab -> "Class reminders" -> "..." -> Disable workflow.
+# TO PAUSE IT: Actions tab -> "Class reminders" -> "..." -> Disable workflow,
+# and turn off the 9 AM timer as the SQL file says.
 # TO CHECK IT: Actions tab -> "Class reminders" -> Run workflow, with
 # "dry run" ticked. It says which classes are due and sends nothing.
 name: Class reminders
