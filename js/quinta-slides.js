@@ -40,7 +40,7 @@
   var SIGN_IN = "https://quintaand.co/here/?s=";   // same address as sign-in.html and slide.html
   var here = (document.currentScript && document.currentScript.src) || location.href;
   var files = {
-    template: new URL("../faculty/kit/quinta-class-slides.pptx?v=2", here).href,
+    template: new URL("../faculty/kit/quinta-class-slides.pptx?v=3", here).href,
     zip: new URL("jszip-3.10.2.min.js", here).href,
     qr: new URL("qrcode-1.4.4.min.js", here).href
   };
