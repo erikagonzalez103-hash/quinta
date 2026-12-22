@@ -70,6 +70,7 @@
   .radio-row input{accent-color:#4F6B5C}
   .sess-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
   .sess-row:last-child{border-bottom:none}
+  #gone-list:not(:empty){margin-bottom:12px}
   /* The class you're colliding with, marked in the list so you don't have to
      hunt for it by name. */
   .sess-row.conflict{background:#FBEEEC;box-shadow:inset 0 0 0 1px #E4B7AE;border-radius:8px;padding-left:11px;padding-right:11px}
@@ -188,10 +189,11 @@
     <div class="scard">
       <h2>My upcoming classes<span class="sync-live" id="sync-live" hidden>Live</span></h2>
       <p class="hint">Need to cancel? You can remove anything more than 14 days out — closer than that, email <a href="mailto:hello@quintaand.co">hello@quintaand.co</a> so we can reschedule students.</p>
+      <div id="gone-list" aria-live="polite"></div>
       <div id="sess-list"><p class="sess-meta">Loading…</p></div>
     </div>
 
-    <p class="class-disclaimer" style="margin-top:30px">Sessions save instantly to the shared schedule and go to the public booking page within a minute or two. Each class in your list above says whether students can book it. Cancel one and it comes down just as fast.</p>
+    <p class="class-disclaimer" style="margin-top:30px">Sessions save instantly to the shared schedule and go to the public booking page within a minute or two. Each class in your list above says whether students can book it. Cancel one and it comes down just as fast, and the list says so once it's off.</p>
   </section>
 </main>
 
@@ -604,9 +606,142 @@
               show("err", "Couldn't cancel that one — it's still on the schedule. Email hello@quintaand.co and we'll take it down by hand. (" + (r.error.message || r.error.code || "unknown") + ")");
               return;
             }
-            show("ok", "Cancelled. It'll come off the public booking page within a minute or two — watch the row below.");
+            show("ok", "Canceled. We're checking that it comes off the booking page. Keep this page open until the list below says it's off.");
+            var was = mySessions.find(function (x) { return String(x.id) === b.getAttribute("data-id"); });
+            if (was) startTakedown(was);
             loadSessions();
           });
+      });
+    });
+  }
+
+  /* ---- "Did that canceled class actually come off?" ----------------------
+   *
+   * Cancel used to say "it'll come off within a minute or two" and stop there.
+   * On 22 Dec 2026 one didn't: the sync had been refused by Cal.com, nothing
+   * tried again, and the row had already left this list, so a canceled class
+   * stayed on sale with nobody told. The Worker can't report it either - it
+   * only writes answers against classes still on the schedule.
+   *
+   * So this page asks Cal.com itself, the same public question the booking
+   * page asks. After a cancel it keeps asking until the time is gone, sends
+   * the cancel again if it isn't (saving the row re-runs the sync), and says
+   * so in plain words if it still won't go. On every visit it also looks for
+   * earlier cancels that never came off. Erika sees every teacher's.
+   */
+  var CAL_SLOTS = "https://api.cal.com/v2/slots";
+  var TAKEDOWN = {};                     // session id -> {s, state, since, resent, booked}
+  var CHECK_EVERY = 8000;
+  var RESEND_AT = [30000, 90000];        // ms after the cancel; Cal.com's limit clears within a minute
+  var GIVE_UP_AT = 150000;
+
+  /* {on: true|false|null, booked: n}. null means Cal.com didn't answer, which
+     is not the same as the class being gone. */
+  function askCalcom(s) {
+    var start = String(s.start_time).slice(0, 5);
+    return fetch(CAL_SLOTS + "?eventTypeSlug=" + encodeURIComponent(s.class_slug) +
+        "&username=quintaandco&start=" + s.session_date + "&end=" + s.session_date +
+        "&timeZone=America/Chicago", { headers: { "cal-api-version": "2024-09-04" }, cache: "no-store" })
+      .then(function (r) {
+        if (r.status === 404) return { on: false, booked: 0 };       // no such class on Cal.com
+        if (!r.ok) return { on: null, booked: 0 };
+        return r.json().then(function (d) {
+          if (!d || !d.data) return { on: null, booked: 0 };
+          var hit = (d.data[s.session_date] || []).filter(function (x) {
+            return String(x.start).slice(0, 16) === s.session_date + "T" + start;
+          })[0];
+          return { on: !!hit, booked: hit ? Number(hit.seatsBooked) || 0 : 0 };
+        });
+      })
+      .catch(function () { return { on: null, booked: 0 }; });
+  }
+
+  function isMine(s) { return String(s.instructor_email || "").toLowerCase() === userEmail; }
+
+  /* The same class put back at the same time is meant to be on sale. */
+  function putBack(s) {
+    return allSessions.some(function (x) {
+      return x.class_slug === s.class_slug && x.session_date === s.session_date &&
+        String(x.start_time).slice(0, 5) === String(s.start_time).slice(0, 5);
+    });
+  }
+
+  function sendCancelAgain(s) {
+    return sb.from("class_sessions").update({ status: "canceled" }).eq("id", s.id)
+      .then(function (r) { if (r.error) console.error(r.error); });
+  }
+
+  function startTakedown(s) {
+    if (OFF_CALCOM_DAYS.indexOf(s.session_date) !== -1) return;      // never was on Cal.com
+    var t = TAKEDOWN[s.id] = { s: s, state: "checking", since: Date.now(), resent: 0, booked: 0 };
+    renderGone();
+    setTimeout(function () { followTakedown(t); }, CHECK_EVERY);
+  }
+
+  function followTakedown(t) {
+    if (TAKEDOWN[t.s.id] !== t) return;                               // a newer try took over
+    askCalcom(t.s).then(function (a) {
+      if (TAKEDOWN[t.s.id] !== t) return;
+      var waited = Date.now() - t.since;
+      if (a.on === false) { t.state = "off"; renderGone(); return; }
+      if (a.on && a.booked) { t.state = "on"; t.booked = a.booked; renderGone(); return; }
+      if (waited >= GIVE_UP_AT) { t.state = a.on ? "on" : "unknown"; renderGone(); return; }
+      if (t.resent < RESEND_AT.length && waited >= RESEND_AT[t.resent]) { t.resent++; sendCancelAgain(t.s); renderGone(); }
+      setTimeout(function () { followTakedown(t); }, CHECK_EVERY);
+    });
+  }
+
+  /* Once per visit: any canceled class still to come that Cal.com still sells. */
+  var lookedBack = false;
+  function findLeftovers() {
+    if (lookedBack) return;
+    lookedBack = true;
+    sb.from("class_sessions").select("*").eq("status", "canceled")
+      .gte("session_date", todayLocal()).order("session_date").then(function (r) {
+        (r.data || []).forEach(function (s) {
+          if (!isMine(s) && userEmail !== ERIKA) return;
+          if (TAKEDOWN[s.id] || OFF_CALCOM_DAYS.indexOf(s.session_date) !== -1 || putBack(s)) return;
+          askCalcom(s).then(function (a) {
+            if (!a.on || TAKEDOWN[s.id]) return;
+            TAKEDOWN[s.id] = { s: s, state: "on", since: 0, resent: 0, booked: a.booked };
+            renderGone();
+          });
+        });
+      });
+  }
+
+  function renderGone() {
+    var box = document.getElementById("gone-list");
+    var list = Object.keys(TAKEDOWN).map(function (id) { return TAKEDOWN[id]; })
+      .filter(function (t) { return !putBack(t.s); })
+      .sort(function (a, b) { return a.s.session_date < b.s.session_date ? -1 : 1; });
+    box.innerHTML = list.map(function (t) {
+      var s = t.s, mine = isMine(s), bad = t.state === "on" || t.state === "unknown";
+      var who = mine ? "" : " · " + esc(firstNameOf(s));
+      var help = userEmail === ERIKA ? "take the date off in Cal.com by hand." : "email hello@quintaand.co and we'll take it down.";
+      var text = t.state === "checking"
+          ? (t.resent ? "Canceled, but still on the booking page. Sent again, and checking…" : "Canceled. Checking that it's off the booking page…")
+        : t.state === "off" ? "Canceled, and off the booking page."
+        : t.state === "unknown" ? "Canceled here, but Cal.com isn't answering, so we can't tell whether students can still book it. Try again in a few minutes, or " + help
+        : t.booked ? "Canceled here, but " + (t.booked === 1 ? "a student has" : t.booked + " students have") +
+            " booked it, so it stays on the booking page. " +
+            (userEmail === ERIKA ? "Cancel the booking in Cal.com, then try again." : "Email hello@quintaand.co so we can move them and take it down.")
+        : "Canceled here, but students can still book it. " +
+            (mine ? "Try again, or " + help : help.charAt(0).toUpperCase() + help.slice(1));
+      return '<div class="sess-row' + (bad ? " bad" : "") + '" data-gone="' + esc(s.id) + '"><div>' +
+        '<div class="sess-what">' + esc(s.class_name) + '</div>' +
+        '<div class="sess-meta">' + fmtDate(s.session_date) + " · " + fmtTime(s.start_time.slice(0, 5)) + " · " + esc(s.format) + who + "</div>" +
+        '<div class="sess-sync ' + (t.state === "checking" ? "checking" : bad ? "bad" : "ok") + '">' +
+          (t.state === "checking" ? '<span class="spin"></span>' : '<span aria-hidden="true">' + (bad ? "⚠" : "✓") + "</span>") +
+          "<span>" + esc(text) + "</span></div></div>" +
+        (bad && mine ? '<button class="btn-sm" data-again="' + esc(s.id) + '" type="button">Try again</button>' : "") + "</div>";
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("button[data-again]"), function (b) {
+      b.addEventListener("click", function () {
+        var t = TAKEDOWN[b.getAttribute("data-again")];
+        if (!t) return;
+        sendCancelAgain(t.s);
+        startTakedown(t.s);
       });
     });
   }
@@ -643,6 +778,8 @@
 
         renderMonths();
         renderSessions();
+        renderGone();
+        findLeftovers();
         renderSharedCalendar();
         renderPlanFeedback();   // re-running the list wipes the tint; put it back
       });
