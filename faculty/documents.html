@@ -114,7 +114,7 @@
     </div>
 
     <div class="scard">
-      <h2>What you've sent us</h2>
+      <h2 id="list-title">What you've sent us</h2>
       <p class="hint">Download links are private and expire after a minute, so they can't be forwarded or shared by accident.</p>
       <div id="doc-list"><p class="doc-meta">Loading…</p></div>
     </div>
@@ -145,6 +145,7 @@
   var BUCKET = "faculty-docs";
   var MAX_BYTES = 15 * 1024 * 1024;
   var OK_EXT = ["pdf", "png", "jpg", "jpeg"];
+  var TYPE_OF = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" };
 
   var KIND_LABEL = {
     agreement: "Instructor agreement",
@@ -169,6 +170,13 @@
   var userId = null;
   var userEmail = null;
   var myName = "";
+  var isErika = false;   // Erika sees everyone's documents, with names
+
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
 
   function showGate(t, x) {
     gateTitle.textContent = t; gateText.textContent = x; gateAction.style.display = "block";
@@ -216,12 +224,12 @@
     box.innerHTML = rows.map(function (r) {
       var name = r.kind === "other" && r.label ? r.label : KIND_LABEL[r.kind] || r.kind;
       return '<div class="doc-row">' +
-        '<div><div class="doc-what">' + name + "</div>" +
-        '<div class="doc-meta">' + r.file_name + " · " + fmtWhen(r.uploaded_at) +
+        '<div><div class="doc-what">' + (isErika ? esc(r.instructor_name || r.instructor_email) + ": " : "") + esc(name) + "</div>" +
+        '<div class="doc-meta">' + esc(r.file_name) + " · " + fmtWhen(r.uploaded_at) +
         (r.size_bytes ? " · " + fmtSize(r.size_bytes) : "") + "</div></div>" +
-        '<span class="kind-tag">' + (KIND_LABEL[r.kind] || r.kind) + "</span>" +
-        '<button class="btn-sm" type="button" data-get="' + r.file_path + '">Download</button>' +
-        '<button class="btn-sm" type="button" data-del="' + r.id + '" data-path="' + r.file_path + '">Remove</button>' +
+        '<span class="kind-tag">' + esc(KIND_LABEL[r.kind] || r.kind) + "</span>" +
+        '<button class="btn-sm" type="button" data-get="' + esc(r.file_path) + '">Download</button>' +
+        (r.user_id === userId ? '<button class="btn-sm" type="button" data-del="' + esc(r.id) + '" data-path="' + esc(r.file_path) + '">Remove</button>' : "") +
         "</div>";
     }).join("");
 
@@ -292,7 +300,7 @@
 
     var path = userId + "/" + kind + "-" + Date.now() + "-" + safeName(file.name);
 
-    sb.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: file.type || undefined })
+    sb.storage.from(BUCKET).upload(path, file, { upsert: false, contentType: TYPE_OF[extOf(file.name)] })
       .then(function (up) {
         if (up.error) {
           console.error(up.error);
@@ -349,6 +357,8 @@
         return;
       }
       myName = r.data.display_name || r.data.full_name || "";
+      isErika = userEmail === "erika@quintaand.co";
+      if (isErika) document.getElementById("list-title").textContent = "What faculty have sent";
       document.getElementById("gate").style.display = "none";
       document.getElementById("docs").style.display = "block";
       loadDocs();

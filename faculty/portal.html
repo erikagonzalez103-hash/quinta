@@ -431,7 +431,7 @@
        The table may not exist yet on an older database — fall back quietly. */
     setStatus("doc-agreement", !!(row && row.agreement_signed_on), "Signed", "Not yet signed");
     setStatus("doc-media", !!(row && row.media_release_signed_on), "Signed", "Not yet signed");
-    sb.from("faculty_documents").select("kind").then(function (d) {
+    sb.from("faculty_documents").select("kind").eq("user_id", session.user.id).then(function (d) {
       if (d.error || !d.data) return;
       var kinds = d.data.map(function (x) { return x.kind; });
       /* Asked for only once we know the upload page can take them: if this
