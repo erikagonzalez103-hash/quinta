@@ -434,13 +434,16 @@
     sb.from("faculty_documents").select("kind").then(function (d) {
       if (d.error || !d.data) return;
       var kinds = d.data.map(function (x) { return x.kind; });
+      /* Asked for only once we know the upload page can take them: if this
+         table isn't there, neither is anywhere to put the file. */
+      FLAGS.agreement = !(row && row.agreement_signed_on) && kinds.indexOf("agreement") === -1;
+      FLAGS.media = !(row && row.media_release_signed_on) && kinds.indexOf("media_release") === -1;
+      renderNeeds();
       if (!(row && row.agreement_signed_on) && kinds.indexOf("agreement") !== -1) {
         setStatus("doc-agreement", true, "Uploaded — with Erika for review", "");
-        FLAGS.agreement = false; renderNeeds();
       }
       if (!(row && row.media_release_signed_on) && kinds.indexOf("media_release") !== -1) {
         setStatus("doc-media", true, "Uploaded — with Erika for review", "");
-        FLAGS.media = false; renderNeeds();
       }
     });
     setStatus("doc-headshot", !!(row && row.headshot_on_file), "On file", "Needed");
@@ -449,8 +452,6 @@
     var url = function (k) { return row && row[k + "_url"]; };
     var socials = ["linkedin", "instagram", "facebook"].filter(url);
     FLAGS.gusto = !gustoDone;
-    FLAGS.agreement = !(row && row.agreement_signed_on);
-    FLAGS.media = !(row && row.media_release_signed_on);
     FLAGS.profile = !(row && row.headshot_on_file && row.bio_short);
     FLAGS.social = !socials.length && !hasBiz;
     FLAGS.socialPrivate = socials.some(function (k) { return row[k + "_is_public"] === false; });
