@@ -1,0 +1,45 @@
+# The day before each class, remind its teacher to get their slides.
+#
+# Looks every hour and sends each class's reminder once, from 9 AM Dallas
+# time. See tools/class-reminders.mjs for how it avoids sending twice.
+#
+# TO PAUSE IT: Actions tab -> "Class reminders" -> "..." -> Disable workflow.
+# TO CHECK IT: Actions tab -> "Class reminders" -> Run workflow, with
+# "dry run" ticked. It says which classes are due and sends nothing.
+name: Class reminders
+
+on:
+  schedule:
+    # 14:07 to 23:07 and 00:07 UTC covers 9 AM to 6 PM in Dallas, summer and
+    # winter; the script itself checks the Dallas hour.
+    - cron: "7 14-23 * * *"
+    - cron: "7 0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: say what is due, send nothing"
+        type: boolean
+        default: true
+
+concurrency:
+  group: class-reminders
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Check the logic still holds
+        run: node tools/class-reminders.test.mjs
+      - name: Remind tomorrow's teachers
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node tools/class-reminders.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
