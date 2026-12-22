@@ -17,6 +17,9 @@
        - site checkouts; the ledger's order_ref starts with this id
      charges:  [ { id, amount, fee, net, created, email, name, description,
                    method, available_on, refunded } ]
+     refunds:  [ { id, charge, amount, created } ] - money sent back, so the
+       student page can ask Erika which class each refund was for (22 Dec).
+       null when Stripe won't list them; everything else still works.
        - every charge in the range, so the page can match Cal.com bookings
          and spot payments that are not classes (consulting)
    All money in cents. available_on is when Stripe pays it out (unix secs).
@@ -129,7 +132,15 @@ serve(async (req) => {
         };
       });
 
-    return json({ ok: true, sessions, charges });
+    // Refunds are made by hand in Stripe. Never let this lookup break the fees.
+    let refunds: unknown[] | null = null;
+    try {
+      refunds = (await stripeList("refunds", range))
+        .filter((r) => r.status !== "failed" && r.status !== "canceled")
+        .map((r) => ({ id: r.id, charge: typeof r.charge === "string" ? r.charge : r.charge?.id, amount: r.amount, created: r.created }));
+    } catch (e) { console.error("refund list failed", e); }
+
+    return json({ ok: true, sessions, charges, refunds });
   } catch (e) {
     console.error(e);
     return json({ error: "stripe_read_failed", detail: String((e as Error)?.message || e).slice(0, 300) }, 502);

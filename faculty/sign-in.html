@@ -52,7 +52,7 @@
     </div>
   </div>
 </header>
-<script src="portal-nav.js?v=1"></script>
+<script src="portal-nav.js?v=2"></script>
 
 <main>
   <div id="gate" class="wrap">
@@ -66,14 +66,15 @@
     <div class="sc-head">
       <p class="phase-label">Faculty Portal · Private</p>
       <h1>Sign-in codes</h1>
-      <p class="desc">One code per class date. Students scan it, type their name, and the class is marked off for them — no list to keep, nothing to send us afterwards.</p>
+      <p class="desc">One code per class date. Students scan it, type the email they booked with, and the class is marked off for them — no list to keep, nothing to send us afterwards.</p>
     </div>
 
     <div class="sc-how">
       <h2>On the day</h2>
       <ol>
-        <li><strong>Open the title slide</strong> below and put it up as your first slide, in the room or on Zoom.</li>
-        <li>Leave it up for the first few minutes while people settle.</li>
+        <li><strong>Open the title slide</strong> below and put it up as your first slide, in the room or on Teams.</li>
+        <li><strong>Teaching online?</strong> Also paste the <em>chat link</em> into the class chat. It's the same sign-in.</li>
+        <li>Leave the slide up for the first few minutes while people settle.</li>
         <li>That's it. You don't need to do anything else.</li>
       </ol>
     </div>
@@ -182,11 +183,21 @@
                   '<p class="sc-fmt">' + esc(s.format || "") + '</p>' +
                   '<div class="sc-acts">' +
                     '<a class="btn btn-solid" href="slide.html?s=' + encodeURIComponent(s.id) + '" target="_blank" rel="noopener">Open title slide</a>' +
+                    '<button class="btn" type="button" data-copy="' + esc(url) + '">Copy chat link</button>' +
                     '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">Test the code</a>' +
                   '</div>' +
                 '</div>' +
               '</div>';
           }).join("");
+
+          Array.prototype.forEach.call(list.querySelectorAll("[data-copy]"), function (b) {
+            b.addEventListener("click", function () {
+              var url = b.getAttribute("data-copy");
+              navigator.clipboard.writeText("Sign in to class here: " + url).then(function () {
+                b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy chat link"; }, 1600);
+              }, function () { window.prompt("Copy this link:", url); });
+            });
+          });
 
           document.getElementById("note").innerHTML =
             "Showing " + mine.length + " upcoming class" + (mine.length === 1 ? "" : "es") +

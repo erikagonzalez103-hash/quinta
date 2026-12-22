@@ -41,6 +41,9 @@
 .ci-done h1{font-family:var(--display);font-weight:500;font-size:clamp(2rem,8vw,2.7rem);
   line-height:1.1;color:var(--moss);margin:0 0 12px}
 .ci-done p{font-size:17px;line-height:1.55;color:var(--ink);margin:0 0 8px}
+.ci-as{overflow-wrap:anywhere;margin-top:18px !important}
+.ci-fix{min-height:44px;padding:8px 4px;border:0;background:none;color:var(--sage-deep);
+  font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}
 .ci-foot{margin-top:auto;padding-top:34px;text-align:center;font-size:12.5px;
   line-height:1.5;color:var(--sage-deep)}
 .ci-foot a{color:var(--sage-deep)}
@@ -75,7 +78,7 @@
   </div>
 
   <p class="ci-foot">
-    Quinta &amp; Co. · We keep your name and the class you attended, nothing else.
+    Quinta &amp; Co. · We keep your name, your email, and the class you attended, nothing else.
     <a href="../privacy.html">Privacy</a>
   </p>
 </div>
@@ -87,9 +90,9 @@
 
   var app = document.getElementById("app");
   var sid = new URLSearchParams(location.search).get("s") || "";
-  var sb = null;
+  var sb = window.QUINTA_DEMO || null;   // made-up students, preview only
   try {
-    if (typeof supabase !== "undefined") {
+    if (!sb && typeof supabase !== "undefined") {
       sb = supabase.createClient(
         "https://pmpaslevwimofohirves.supabase.co",
         "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf"
@@ -121,7 +124,7 @@
       'or email <a href="mailto:hello@quintaand.co">hello@quintaand.co</a> and we\'ll sort it.</p>';
   }
 
-  function done(label, first, again) {
+  function done(label, first, again, email, fix) {
     app.innerHTML =
       '<div class="ci-done">' +
         '<div class="ci-tick"><svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -132,6 +135,8 @@
         '<p style="color:var(--sage-deep);font-size:15px">' +
           (again ? "We already had you — no need to scan again."
                  : "That’s everything. Enjoy the class.") + '</p>' +
+        '<p class="ci-as">Signed in with <strong>' + esc(email) + '</strong><br>' +
+          '<button type="button" class="ci-fix" id="fix">Booked with a different email? Fix it</button></p>' +
         '<div class="ci-follow">' +
           '<h2>Follow along</h2>' +
           '<p class="why">Class dates, and the things nobody tells you about ' +
@@ -145,65 +150,59 @@
           '<p class="ci-handle">@quintapractice</p>' +
         '</div>' +
       '</div>';
+    document.getElementById("fix").addEventListener("click", fix);
   }
 
-  function form(label, when) {
+  function form(label, when, was) {
     app.innerHTML =
       '<h1 class="ci-class">' + esc(label) + '</h1>' +
       '<p class="ci-when">' + esc(when) + '</p>' +
-      '<p class="ci-lead">Sign in so we can mark the class off for you.</p>' +
+      '<p class="ci-lead">Use the email you booked with, so we can find your class.</p>' +
       '<form id="ciForm" novalidate>' +
-        '<div class="ci-field"><label for="f">First name</label>' +
-          '<input id="f" name="fname" type="text" autocomplete="given-name" ' +
-          'autocapitalize="words" enterkeyhint="next" required></div>' +
-        '<div class="ci-field"><label for="l">Last name</label>' +
-          '<input id="l" name="lname" type="text" autocomplete="family-name" ' +
+        '<div class="ci-field"><label for="e">Email you booked with</label>' +
+          '<input id="e" name="email" type="email" inputmode="email" autocomplete="email" ' +
+          'autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" required></div>' +
+        '<div class="ci-field"><label for="n">Your first and last name</label>' +
+          '<input id="n" name="name" type="text" autocomplete="name" ' +
           'autocapitalize="words" enterkeyhint="done" required></div>' +
         '<button class="ci-go" type="submit">Sign me in</button>' +
       '</form>' +
       '<p class="ci-msg" id="m" role="status" aria-live="polite"></p>';
 
-    document.getElementById("f").focus();
+    var E = document.getElementById("e"), N = document.getElementById("n");
+    if (was) { N.value = was.name; E.value = was.email; E.focus(); E.select(); } else { E.focus(); }
     document.getElementById("ciForm").addEventListener("submit", function (ev) {
       ev.preventDefault();
-      var f = document.getElementById("f").value.trim();
-      var l = document.getElementById("l").value.trim();
+      var email = E.value.trim().toLowerCase(), name = N.value.replace(/\s+/g, " ").trim();
       var m = document.getElementById("m");
       var btn = ev.target.querySelector("button");
-      m.className = "ci-msg";
-      if (!f || !l) {
-        m.className = "ci-msg bad";
-        m.textContent = "We need both names, so we can find your class.";
-        return;
-      }
+      m.className = "ci-msg"; m.textContent = "";
+      function bad(t) { btn.disabled = false; btn.textContent = "Sign me in"; m.className = "ci-msg bad"; m.textContent = t; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { bad("That email doesn’t look complete. Check it and try again."); E.focus(); return; }
+      if (!name) { bad("Add your name too, so your instructor knows who’s here."); N.focus(); return; }
       btn.disabled = true;
       btn.textContent = "Signing you in…";
-      sb.rpc("check_in", { p_session: sid, p_first: f, p_last: l })
+      sb.rpc("check_in_by_email", { p_session: sid, p_email: email, p_name: name })
         .then(function (res) {
           if (res.error) { throw res.error; }
           var d = res.data || {};
           if (!d.ok) {
-            btn.disabled = false; btn.textContent = "Sign me in";
-            m.className = "ci-msg bad";
-            m.textContent = d.reason === "need_both_names"
-              ? "We need both names, so we can find your class."
-              : d.reason === "not_today"
-              ? "Check-in opens on the day of the class — scan again when you’re there."
-              : "That code didn’t work — ask your instructor.";
+            bad(d.reason === "need_email" ? "That email doesn’t look complete. Check it and try again."
+              : d.reason === "need_name" ? "Add your name too, so your instructor knows who’s here."
+              : d.reason === "not_today" ? "Check-in opens on the day of the class — come back then."
+              : "That code didn’t work — ask your instructor.");
             return;
           }
-          done(d.class_name || label, d.first || f, !!d.again);
+          done(d.class_name || label, d.first, !!d.again, email, function () { form(label, when, { email: email, name: name }); });
         })
         .catch(function (err) {
           console.error(err);
-          btn.disabled = false; btn.textContent = "Sign me in";
-          m.className = "ci-msg bad";
-          m.textContent = "That didn’t save — check your signal and try once more.";
+          bad("That didn’t save — check your signal and try once more.");
         });
     });
   }
 
-  if (!sid) { trouble("This link is missing its class code. Scan the code in the room again."); return; }
+  if (!sid) { trouble("This link is missing its class code. Scan the code again, or use the link in the class chat."); return; }
   if (!sb)  { trouble("We couldn’t connect. Check your signal and reload."); return; }
 
   sb.rpc("session_label", { p_session: sid }).then(function (res) {

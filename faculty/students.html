@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Students and pay · Quinta &amp; Co.</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FAFAF6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=8">
+<!-- ===========================================================================
+     STUDENTS AND PAY - Erika only (22 Dec 2026).
+
+     One place for: who bought what and what each class really sold for, who
+     came, who missed and is rescheduling, refunds, notes, and what each
+     instructor is owed for a class, ready to become a Gusto payment draft.
+
+     The page holds nothing private. Everything comes from admin_student_book()
+     (supabase/sql/2026-12-22-student-record.sql), which refuses every email
+     but erika@quintaand.co. The money rules are in js/quinta-pay.js, shared
+     with the Revenue Allocator. IT NEVER MOVES MONEY: refunds are made in
+     Stripe and instructors are paid in Gusto, both by Erika.
+     =========================================================================== -->
+<style>
+.st{max-width:1020px;margin:0 auto;padding:26px var(--edge) 80px;font-size:17px;line-height:1.5;color:#2F332E}
+.st *{box-sizing:border-box;min-width:0}
+.st h1{font-family:var(--display);font-weight:500;font-size:clamp(1.9rem,5vw,2.6rem);line-height:1.12;color:var(--moss);margin:0}
+.st h2{font-family:var(--display);font-weight:500;font-size:1.35rem;line-height:1.2;color:var(--moss);margin:0 0 4px}
+.st p{margin:0}
+.soft{color:#5A5E55}
+.small{font-size:15px}
+.tabs{display:flex;gap:8px;margin:20px 0 22px}
+.tabs button{flex:0 1 auto;min-height:46px;padding:8px 22px;border-radius:999px;border:1px solid var(--sage-deep);background:none;color:var(--sage-deep);font:500 17px/1.2 var(--text);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--sage-deep);color:#fff}
+.st :focus-visible{outline:2px solid var(--moss);outline-offset:2px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:999px;border:1px solid var(--sage-deep);background:none;color:var(--sage-deep);font:500 16px/1.2 var(--text);text-decoration:none;cursor:pointer}
+.b.go{background:var(--sage-deep);color:#fff}
+.b:disabled{opacity:.5;cursor:default}
+.lnk{border:0;background:none;padding:8px 0;min-height:44px;color:var(--sage-deep);font:500 16px/1.3 var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.box{background:#fff;border:1px solid #E8E3D7;border-radius:12px;padding:20px 22px;margin:0 0 18px}
+.todo{background:#F5F2EA;border:1px solid #E8E3D7;border-radius:12px;padding:16px 20px;margin:0 0 18px}
+.todo ul{list-style:none;margin:6px 0 0;padding:0}
+.todo li{padding:7px 0}
+.todo li + li{border-top:1px solid #E8E3D7}
+.st input,.st textarea,.st select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #B9C2BB;border-radius:8px;background:#fff;color:#20231F;font:400 17px/1.4 var(--text)}
+.st label{display:block;font-size:15px;font-weight:500;color:#2F332E}
+.st label > input,.st label > textarea,.st label > select{margin-top:4px}
+.rows{list-style:none;margin:0;padding:0}
+.rows > li{border-bottom:1px solid #E8E3D7}
+.rows > li:last-child{border-bottom:0}
+.open{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;width:100%;padding:14px 0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.open:hover .nm{text-decoration:underline;text-underline-offset:3px}
+.nm{font-weight:500;color:#20231F}
+.r{text-align:right}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:14.5px;font-weight:500;line-height:1.4;background:#EEF2EC;color:#33483E}
+.pill.came,.pill.paid{background:var(--sage-deep);color:#fff}
+.pill.act{background:#F6E7C8;color:#5F420B}
+.pill.off{background:#ECEAE3;color:#4C4F48}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--moss);color:#fff;border-radius:12px;margin:18px 0;overflow:hidden}
+.figs div{padding:18px 20px}
+.figs div + div{border-left:1px solid rgba(255,255,255,.22)}
+.figs b{display:block;font-family:var(--display);font-weight:500;font-size:clamp(1.5rem,5vw,2.3rem);line-height:1.1}
+.figs span{font-size:15.5px;color:#E2EBE4}
+.seat{padding:15px 0}
+.seat-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.1fr) auto;gap:4px 18px;align-items:start}
+.seat-top .nm{border:0;background:none;padding:0;font:500 17px/1.4 var(--text);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.seat-top button.nm:hover{text-decoration:underline;text-underline-offset:3px}
+.em{overflow-wrap:anywhere}
+.flag{color:#7A5510}
+.edit{background:#F5F2EA;border-radius:10px;padding:14px 16px;margin-top:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .b:not(.go){background:#fff}
+.acts .b.b[aria-pressed=true]{background:var(--sage-deep);color:#fff}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.f .wide{grid-column:1/-1}
+.ck{display:flex !important;gap:10px;align-items:center;min-height:44px}
+.ck input{width:20px;min-height:20px;margin:0 !important;flex:none}
+.msg{min-height:1.4em;margin-top:10px !important;font-size:16px}
+.todo .msg:empty{display:none}
+.msg.bad{color:#9C3B2E}
+.pay dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 20px;margin:12px 0 14px}
+.pay dt{color:#5A5E55}
+.pay dd{margin:0;font-weight:500;color:#20231F;overflow-wrap:anywhere}
+.sum{width:100%;border-collapse:collapse;margin:10px 0 4px}
+.sum td{padding:7px 0;border-bottom:1px solid #E8E3D7;vertical-align:top}
+.sum td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:14px}
+.sum tr:last-child td{border-bottom:0;font-weight:600;color:#20231F}
+.tl{list-style:none;margin:8px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-bottom:1px solid #E8E3D7;align-items:baseline}
+.tl li:last-child{border-bottom:0}
+.tl time{color:#5A5E55;font-size:15px}
+.tl .lnk{padding:0;min-height:0;font-size:15px}
+.grp{margin:22px 0 2px;font-weight:600;color:#33483E}
+@media(max-width:640px){
+  .st{padding-top:18px}
+  .box{padding:16px}
+  .figs div{padding:14px 10px}
+  .figs b{font-size:1.28rem}
+  .figs span{font-size:14.5px;line-height:1.3;display:block;margin-top:2px}
+  .seat-top{grid-template-columns:minmax(0,1fr) auto}
+  .seat-top .c-paid{text-align:right}
+  .seat-top > :last-child{justify-self:end;align-self:end}
+  .tl li{grid-template-columns:70px minmax(0,1fr)}
+  .tl .lnk{grid-column:2}
+  .tabs button{flex:1}
+}
+@media print{.tabs,.acts,.b,.lnk,.todo,.edit{display:none !important}}
+</style>
+<link rel="stylesheet" href="portal-nav.css?v=2">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a href="../index.html" class="wordmark"><img class="logo-img" src="../brand/logo-stacked-sage.svg" alt="Quinta &amp; Co. home" width="171" height="32"></a>
+    <div class="bar-right"><nav class="top"><a href="portal.html">Portal</a></nav></div>
+  </div>
+</header>
+<script src="portal-nav.js?v=2"></script>
+<main><div class="st" id="app"><p class="soft">One moment…</p></div></main>
+<footer><div class="wrap"><p class="fine copyright">© <span id="year">2026</span> Quinta &amp; Co. · Dallas, Texas</p></div></footer>
+
+<script src="../js/supabase-2.110.1.min.js"></script>
+<script src="../js/quinta-pay.js?v=1"></script>
+<script src="../classes.js?v=47"></script>
+<script>
+(function () {
+  "use strict";
+  var URL_ = "https://pmpaslevwimofohirves.supabase.co", KEY = "sb_publishable_t7U8S0paeslz99Y600_ixA_PHauIQcf";
+  var DEMO = !!window.QUINTA_DEMO;                      // preview copy, made-up students
+  var sb = window.QUINTA_DEMO || supabase.createClient(URL_, KEY);
+  var app = document.getElementById("app"), session = null;
+  var D = null, B = null, S = null, TODAY = "";         // data, rule book, allocator settings
+  var classes = {}, students = {}, seatOf = {}, stripeTodo = [], openSeat = null, q = "";
+
+  /* ------------------------------------------------------------ helpers */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(c) { c = Math.round(Number(c) || 0); var n = c < 0; c = Math.abs(c);
+    return (n ? "−$" : "$") + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function cents(s) { s = String(s || "").replace(/[$,\s]/g, ""); var n = Number(s); return s !== "" && isFinite(n) ? Math.round(n * 100) : null; }
+  function dallas(iso) { return new Date(iso).toLocaleString("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).slice(0, 10); }
+  function clock(iso) { return new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" }); }
+  function day(d, long) {
+    if (!d) return "";
+    var p = String(d).slice(0, 10).split("-"), o = { month: "short", day: "numeric" };
+    if (long) o.weekday = "short";
+    if (long || p[0] !== TODAY.slice(0, 4)) o.year = "numeric";
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", o);
+  }
+  function time(t) { if (!t) return ""; var h = +String(t).slice(0, 2), m = String(t).slice(3, 5); return (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM"); }
+  function nextMonth(d) { var p = d.split("-"), y = +p[0], m = +p[1], last = new Date(y, m + 1, 0).getDate(), x = new Date(y, m, Math.min(+p[2], last));
+    return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : w === "class" ? "es" : "s"); }
+  function cname(slug) { return String(B.cat(slug).name || slug).split(/ — |: | \(/)[0]; }
+  function low(s) { return String(s || "").trim().toLowerCase(); }
+  function el(id) { return document.getElementById(id); }
+  function each(sel, fn) { Array.prototype.forEach.call(app.querySelectorAll(sel), fn); }
+  function nameOf(id) { var p = B.person(id); return p ? p.name : "No instructor yet"; }
+
+  var WORD = { came: "Came", missed: "Missed", rescheduling: "Rescheduling", refunded: "Refunded", booked: "Booked",
+               unmarked: "Did they come?", canceled: "Class canceled", owed: "No date yet", expired: "Expired", moved: "Moved", pending: "Payment clearing" };
+  function pill(st) { return '<span class="pill ' + (st === "came" ? "came" : /^(unmarked|canceled|rescheduling)$/.test(st) ? "act" : /^(refunded|expired|moved|missed)$/.test(st) ? "off" : "") + '">' + WORD[st] + '</span>'; }
+  function bought(r) {
+    if (r.source === "comp" || !r.share) return "Free seat";
+    var how = r.bundle_key ? String(r.bundle_key).replace(/-/g, " ").replace(/^./, function (c) { return c.toUpperCase(); }) + " bundle"
+      : r.regular > r.share + 1 ? Math.round((1 - r.share / r.regular) * 100) + "% off" : r.source === "gift" ? "Gift" : "Full price";
+    return how + (r.regular > r.share + 1 ? ", regular " + money(r.regular) : "");
+  }
+
+  /* ------------------------------------------------ putting it together */
+  function build() {
+    B = QuintaPay.book(S, typeof QUINTA_CLASSES !== "undefined" ? QUINTA_CLASSES : []);
+    classes = {}; students = {}; seatOf = {};
+    var byId = {}, bySlugDay = {}, scanBySeat = {};
+    D.sessions.forEach(function (s) {
+      s.session_date = String(s.session_date).slice(0, 10); byId[s.id] = s;
+      var k = s.class_slug + "|" + s.session_date; (bySlugDay[k] = bySlugDay[k] || []).push(s);
+    });
+    function canceled(slug, d) { var l = bySlugDay[slug + "|" + d]; return !!l && l.every(function (s) { return s.status === "canceled"; }); }
+    function klass(slug, d, sid) {
+      var l = bySlugDay[slug + "|" + d] || [], s = byId[sid] || l.filter(function (x) { return x.status !== "canceled"; })[0] || l[0];
+      var key = s ? s.id : slug + "_" + d;
+      if (!classes[key]) classes[key] = { key: key, slug: slug, day: d, time: s ? s.start_time : "", format: s ? s.format : "", name: cname(slug),
+        canceled: !!s && s.status === "canceled", teacher: (s && B.teacherId(s.instructor_name)) || B.cat(slug).teacher || "", seats: [], loose: [] };
+      return classes[key];
+    }
+    D.scans.forEach(function (a) { if (a.enrollment_id) scanBySeat[a.enrollment_id] = a; });
+    D.rows.forEach(function (r) {
+      r.session_on = r.session_on ? String(r.session_on).slice(0, 10) : null;
+      r.log = D.log.filter(function (g) { return g.enrollment_id === r.id; });
+      r.refund_cents = 0; r.missed_on = null; r.moved = false; r.refunded_on = null;
+      r.log.forEach(function (g) {
+        if (g.kind === "refund") { r.refund_cents += g.cents; r.refunded_on = g.happened_on; }
+        if (g.kind === "missed" && (!r.missed_on || g.session_on < r.missed_on)) r.missed_on = String(g.session_on).slice(0, 10);
+        if (g.kind === "moved") r.moved = true;
+      });
+      r.scan = scanBySeat[r.id] || null; seatOf[r.id] = r;
+    });
+    QuintaPay.split(D.rows, B);
+    D.rows.forEach(function (r) {
+      r.state = QuintaPay.seatState(r, TODAY, canceled);
+      var here = r.session_on ? klass(r.class_slug, r.session_on, r.session_id) : null;
+      if (here) here.seats.push({ r: r, st: r.state });
+      r.cls = here;
+      /* Still theirs, with no date to come to: check in with them. One month
+         out unless Erika set a date. Ends when it's taken or refunded. */
+      var since = r.log.filter(function (g) { return g.kind === "missed" || g.kind === "moved"; }).map(function (g) { return dallas(g.created_at); }).pop();
+      r.follow = r.state === "rescheduling" || r.state === "owed" ? r.follow_up_on || (since ? nextMonth(since) : null)
+        : r.state === "canceled" ? r.follow_up_on || nextMonth(r.session_on) : null;
+      if (r.follow) r.follow = String(r.follow).slice(0, 10);
+      /* She was booked here, then missed it or moved: keep her on that class. */
+      r.log.forEach(function (g) {
+        if ((g.kind !== "missed" && g.kind !== "moved") || !g.session_on) return;
+        var k = klass(r.class_slug, String(g.session_on).slice(0, 10), g.session_id);
+        if (k !== here && !k.seats.some(function (x) { return x.r === r; })) k.seats.push({ r: r, st: g.kind, was: true });
+      });
+      var em = low(r.student_email), s = students[em] = students[em] || { email: em, name: "", rows: [], id: r.id };
+      if (r.student_name) s.name = r.student_name;
+      s.rows.push(r);
+    });
+    D.scans.forEach(function (a) {
+      if (a.enrollment_id || a.dismissed_at) return;
+      klass(a.class_slug, String(a.session_date).slice(0, 10), a.session_id).loose.push(a);
+    });
+    Object.keys(classes).forEach(function (k) { work(classes[k]); });
+  }
+
+  /* What one class pays: the students who came. A missed seat pays nobody
+     until the class is taken, and then on the date it is taken. */
+  function work(c) {
+    c.mark = QuintaPay.floorMark(S, c.slug, c.day);
+    function n(st) { return c.seats.filter(function (x) { return x.st === st; }).length; }
+    c.came = n("came"); c.unmarked = n("unmarked");
+    c.expected = c.seats.filter(function (x) { return !/^(refunded|moved|canceled)$/.test(x.st); }).length;
+    c.list = c.seats.filter(function (x) { return x.st === "came"; }).map(function (x) { return x.r; });
+    c.pay = QuintaPay.classPay(c.list, c.teacher, B, c.mark);
+    /* Before class: what it comes to if everyone booked shows up. */
+    c.ahead = QuintaPay.classPay(c.seats.filter(function (x) { return x.st === "booked" || x.st === "came"; }).map(function (x) { return x.r; }), c.teacher, B, c.mark);
+    c.collected = c.list.reduce(function (t, r) { return t + r.kept; }, 0);
+    c.payout = ((S && S.payouts) || []).filter(function (p) { return p.cls === c.key && p.who === c.teacher; })[0] || null;
+    c.over = c.day < TODAY;
+    c.status = c.canceled ? ["Canceled", "off"] : !c.over && !c.came ? c.ahead.undecided ? ["Under the minimum", "act"] : ["Upcoming", ""] : c.payout ? ["Paid " + money(c.payout.amt), "paid"]
+      : c.unmarked ? [c.unmarked + " to mark", "act"] : !c.over ? ["Today", ""] : c.pay.owner ? ["Your class", ""]
+      : c.pay.undecided ? ["Under the minimum", "act"] : c.pay.total ? ["Pay " + money(c.pay.total), "act"] : ["Nothing owed", "off"];
+  }
+
+  /* -------------------------------------------------------------- views */
+  function head(tab) {
+    return "<h1>Students and pay</h1>" + (DEMO ? '<p class="soft small" style="margin-top:4px">Made-up students. Nothing here is real or saved.</p>' : "") +
+      '<div class="tabs" role="tablist"><button role="tab" aria-selected="' + (tab === "classes") + '" data-go="classes">Classes</button>' +
+      '<button role="tab" aria-selected="' + (tab === "students") + '" data-go="students">Students</button></div>';
+  }
+  function todo() {
+    var out = [], loose = D.scans.filter(function (a) { return !a.enrollment_id && !a.dismissed_at; }).length;
+    follows().filter(function (f) { return f.on <= TODAY; }).forEach(function (f) {
+      out.push("<li><p>Check in with <b>" + esc(f.s.name || f.s.email) + "</b> about " + f.rows.map(function (r) { return esc(cname(r.class_slug)) + (r.missed_on ? ", missed " + day(r.missed_on) : r.state === "canceled" ? ", class canceled" : ""); }).join(" and ") +
+        ". No new date yet.</p>" + '<div class="acts" style="margin-top:8px"><button class="b" data-go="student-' + f.s.id + '">Open their page</button><button class="b" data-later="' + f.rows.map(function (r) { return r.id; }).join(" ") + '">Remind me in a month</button></div><p class="msg" role="status"></p></li>');
+    });
+    if (loose) out.push('<li><a href="attendance.html">' + plural(loose, "sign-in") + " to match to a purchase</a></li>");
+    stripeTodo.forEach(function (x, i) {
+      out.push('<li><p>' + money(x.amount) + " went back to <b>" + esc(x.name) + "</b>" + (x.on ? " on " + day(x.on) : "") + ". Which class was it for?</p>" +
+        '<div class="acts" style="margin-top:8px">' + x.rows.map(function (r) {
+          return '<button class="b' + (r === x.guess ? " go" : "") + '" data-sr="' + i + '" data-seat="' + r.id + '">' + esc(cname(r.class_slug)) + ", paid " + money(r.share) + "</button>";
+        }).join("") + '</div><p class="msg" id="sr' + i + '" role="status"></p></li>');
+    });
+    return out.length ? '<div class="todo"><h2>Needs you</h2><ul>' + out.join("") + "</ul></div>" : "";
+  }
+
+  /* One line per student and date, soonest first. */
+  function follows() {
+    var g = {};
+    D.rows.forEach(function (r) { if (!r.follow || stripeTodo.some(function (x) { return x.guess === r; })) return; var on = r.follow <= TODAY ? "due" : r.follow, k = low(r.student_email) + on;
+      (g[k] = g[k] || { s: students[low(r.student_email)], on: r.follow, rows: [] }).rows.push(r); });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.on < b.on ? -1 : 1; });
+  }
+
+  function viewClasses() {
+    var all = Object.keys(classes).map(function (k) { return classes[k]; }).filter(function (c) { return c.seats.length || c.loose.length; });
+    function row(c) {
+      return '<li><button class="open" data-go="class-' + esc(c.key) + '"><span class="nm">' + esc(c.name) + '</span><span class="r"><span class="pill ' + c.status[1] + '">' + esc(c.status[0]) + '</span></span>' +
+        '<span class="soft small">' + day(c.day, true) + (c.teacher ? " · " + esc(nameOf(c.teacher)) : "") + '</span><span class="soft small r">' +
+        (c.canceled ? "" : c.over || c.came ? c.came + " of " + c.expected + " came" : c.expected + " booked") + "</span></button></li>";
+    }
+    var now = all.filter(function (c) { return c.day === TODAY; }), next = all.filter(function (c) { return c.day > TODAY; }), past = all.filter(function (c) { return c.day < TODAY; });
+    function s(a, b) { return a.day === b.day ? (a.time < b.time ? -1 : 1) : a.day < b.day ? -1 : 1; }
+    now.sort(s); next.sort(s); past.sort(s).reverse();
+    app.innerHTML = head("classes") + todo() +
+      [["Today", now], ["Already taught", past], ["Coming up", next]].map(function (g) {
+        return g[1].length ? '<div class="box"><h2>' + g[0] + '</h2><ul class="rows">' + g[1].map(row).join("") + "</ul></div>" : "";
+      }).join("") + (all.length ? "" : '<div class="box"><p>No classes with students yet.</p></div>');
+  }
+
+  function viewStudents() {
+    app.innerHTML = head("students") + todo() +
+      '<label for="find" class="small">Find a student</label><input id="find" type="search" placeholder="Name or email" autocomplete="off" value="' + esc(q) + '" style="margin:4px 0 16px">' +
+      '<div class="box"><ul class="rows" id="found"></ul></div>' + (function () {
+        var f = follows().filter(function (x) { return x.on > TODAY; });
+        return f.length ? '<div class="box"><h2>Next follow-ups</h2><ul class="rows">' + f.map(function (x) {
+          return '<li><button class="open" data-go="student-' + x.s.id + '"><span class="nm">' + esc(x.s.name || x.s.email) + '</span><span class="r num">' + day(x.on) + '</span><span class="soft small">' + x.rows.map(function (r) { return esc(cname(r.class_slug)); }).join(", ") + "</span></button></li>";
+        }).join("") + "</ul></div>" : "";
+      })();
+    function list() {
+      var l = Object.keys(students).map(function (k) { return students[k]; }).filter(function (s) { return (low(s.name) + " " + s.email).indexOf(low(q)) !== -1; })
+        .sort(function (a, b) { return low(a.name || a.email) < low(b.name || b.email) ? -1 : 1; });
+      el("found").innerHTML = l.map(function (s) {
+        var t = totals(s), st = ["canceled", "unmarked", "rescheduling"].filter(function (x) { return s.rows.some(function (r) { return r.state === x; }); })[0];
+        return '<li><button class="open" data-go="student-' + s.id + '"><span class="nm">' + esc(s.name || s.email) + '</span><span class="r">' + (st ? pill(st) : '<span class="num">' + money(t.kept) + "</span>") +
+          '</span><span class="soft small em">' + esc(s.email) + '</span><span class="soft small r">' + t.came + " of " + t.n + " taken</span></button></li>";
+      }).join("") || '<li><p style="padding:14px 0">No one by that name or email.</p></li>';
+      wireGo(el("found"));
+    }
+    list();
+    el("find").addEventListener("input", function () { q = this.value; list(); });
+  }
+  function totals(s) {
+    var t = { paid: 0, back: 0, kept: 0, came: 0, n: 0, left: 0 };
+    s.rows.forEach(function (r) { t.paid += r.share; t.back += r.refund; t.kept += r.kept;
+      if (r.state !== "refunded") { t.n++; if (r.state === "came") t.came++; else if (r.state !== "expired" && r.state !== "missed") t.left++; } });
+    return t;
+  }
+
+  function signIn(x) {
+    var r = x.r, a = r.scan;
+    if (x.st !== "came") return "";
+    if (!a) return "Marked by you";
+    var typed = (a.first_name + " " + a.last_name).trim();
+    return "Signed in " + clock(a.created_at) + (r.student_name && low(typed) !== low(r.student_name) ? '<br><span class="flag">as “' + esc(typed) + "”</span>" : "");
+  }
+  function whereNow(r) {
+ if (r.follow) return (r.follow <= TODAY ? "Follow up now" : "Follow up " + day(r.follow));
+    if (r.state === "refunded") return "Refunded " + money(r.refund) + (r.refunded_on ? " on " + day(r.refunded_on) : "");
+    if (r.refund) return money(r.refund) + " refunded" + (r.refunded_on ? " on " + day(r.refunded_on) : "");
+    return "";
+  }
+
+  function seatRow(x, inClass) {
+    var r = x.r, title = inClass ? '<button class="nm" data-go="student-' + students[low(r.student_email)].id + '">' + esc(r.student_name || r.student_email) + "</button>"
+      : (r.cls ? '<button class="nm" data-go="class-' + esc(r.cls.key) + '">' : '<span class="nm">') + esc(cname(r.class_slug)) + (r.cls ? "</button>" : "</span>");
+    var sub = inClass ? (r.attending === "online" ? "Online" : r.attending ? "In person" : "") : r.session_on ? day(r.session_on, true) : r.missed_on ? "Missed " + day(r.missed_on) : "";
+    var after = x.was ? (r.state === "came" ? "Took it " + day(r.session_on) : r.session_on && r.state === "booked" ? "Now booked " + day(r.session_on) : r.state === "rescheduling" ? "Rescheduling" : WORD[r.state])
+      : !inClass && r.missed_on && r.session_on !== r.missed_on && r.session_on ? "Missed " + day(r.missed_on) : "";
+    return '<li class="seat"><div class="seat-top"><div>' + title + (sub ? '<br><span class="soft small">' + esc(sub) + "</span>" : "") + "</div>" +
+      '<div class="c-paid"><span class="num">' + money(r.share) + '</span><br><span class="soft small">' + esc(bought(r)) + "</span></div>" +
+      "<div>" + pill(x.st) + '<br><span class="soft small">' + [signIn(x), after ? esc(after) : "", esc(whereNow(r))].filter(Boolean).join("<br>") + "</span></div>" +
+      "<div>" + (r.status === "pending" ? "" : '<button class="b" data-edit="' + r.id + '" aria-expanded="' + (openSeat === r.id) + '">Update</button>') + "</div></div>" +
+      (openSeat === r.id ? editor(r) : "") + "</li>";
+  }
+
+  function viewClass(key) {
+    var c = classes[key]; if (!c) return go("classes");
+    var P = c.pay, t = B.person(c.teacher);
+    var h = '<button class="lnk" data-go="classes">Back to classes</button><h1>' + esc(c.name) + '</h1><p class="soft">' + day(c.day, true) + (c.time ? ", " + time(c.time) : "") + " · " + esc(nameOf(c.teacher)) + "</p>";
+    if (c.over || c.came) h += '<div class="figs"><div><b>' + c.came + " of " + c.expected + "</b><span>came</span></div><div><b>" + money(c.collected) + "</b><span>paid by the students who came</span></div><div><b>" +
+      (P.owner ? "None" : P.undecided ? money(P.seats) + "?" : money(P.total)) + "</b><span>" + (P.undecided ? "instructor’s share, under the minimum" : P.owner ? "your own class, no instructor pay" : c.payout ? "instructor pay, paid " + day(c.payout.on) : "instructor pay") + "</span></div></div>";
+    if (c.unmarked) h += '<div class="todo"><p>' + plural(c.unmarked, "student") + " didn’t sign in. Tap <b>Update</b> to say whether they came, before you pay this class.</p></div>";
+    h += '<div class="box"><h2>Students</h2><ul class="rows">' + c.seats.slice().sort(function (a, b) { return low(a.r.student_name) < low(b.r.student_name) ? -1 : 1; }).map(function (x) { return seatRow(x, true); }).join("") + "</ul>";
+    if (c.loose.length) h += '<p class="grp">Signed in, no purchase found</p><ul class="rows">' + c.loose.map(function (a) {
+      return '<li class="seat"><span class="nm">' + esc(a.first_name + " " + a.last_name) + '</span> <span class="soft small em">' + esc(a.email || "") + " · " + clock(a.created_at) + "</span></li>"; }).join("") +
+      '</ul><p><a href="attendance.html">Match them on Unmatched check-ins</a></p>';
+    h += "</div>";
+    if (!P.owner && !c.canceled) h += c.over || c.came ? payBox(c, t) : c.ahead.under ? '<div class="box pay"><h2>Under the ' + money(P.floor) + " minimum so far</h2><p>If everyone booked comes, " + esc(t ? t.name.split(" ")[0] : "the instructor") + "’s share is " + money(c.ahead.seats) + ".</p>" + minimumAsk(c, t) + "</div>" : "";
+    h += '<button class="b" id="csv">Copy this report for a spreadsheet</button><p class="msg" id="csvm" role="status"></p>';
+    app.innerHTML = h;
+    el("csv").addEventListener("click", function () {
+      var L = [["Student", "Email", "Class", "Class date", "Status", "Paid for this class", "Refunded", "Regular price", "How bought", "Instructor pay from this seat"]];
+      c.seats.forEach(function (x) { var l = P.bySeat[x.r.id]; L.push([x.r.student_name, x.r.student_email, c.name, c.day, WORD[x.st], x.r.share / 100, x.r.refund / 100, x.r.regular / 100, bought(x.r), l ? l.cents / 100 : 0]); });
+      copy(L.map(function (l) { return l.map(function (v) { v = String(v == null ? "" : v).replace(/[\t\r\n]/g, " "); return /^[=+@\-]/.test(v) && isNaN(v) ? "'" + v : v; }).join("\t"); }).join("\n"), el("csvm"), "Copied. Paste it into Excel or Sheets.");
+    });
+    if (el("gcopy")) el("gcopy").addEventListener("click", function () { copy(gustoText(c), el("gm"), "Copied. Paste it to Claudette to prepare the draft in Gusto."); });
+    if (el("gpaid")) el("gpaid").addEventListener("click", function () { savePayout(c, el("gon").value || TODAY); });
+    if (el("gundo")) el("gundo").addEventListener("click", function () { changeState(function (s) { s.payouts = (s.payouts || []).filter(function (p) { return p.id !== c.payout.id; }); }, el("gm")); });
+  }
+
+  /* The instructor's own answer, asked by Erika before class. */
+  function minimumAsk(c, t) {
+    var n = esc(t ? t.name.split(" ")[0] : "The instructor");
+    if (c.mark === "agreed") return '<p style="margin-top:8px">' + n + " agreed to teach without the " + money(c.pay.floor) + ' minimum.</p><button class="lnk" data-floor="">Change this</button><p class="msg" id="fm" role="status"></p>';
+    if (c.mark === "minimum") return '<p style="margin-top:8px">You’re paying the ' + money(c.pay.floor) + ' minimum.</p><button class="lnk" data-floor="">Change this</button><p class="msg" id="fm" role="status"></p>';
+    return '<p style="margin-top:8px"><b>Did ' + n + " agree to teach without the " + money(c.pay.floor) + ' minimum?</b></p><div class="acts" style="margin-top:8px"><button class="b" data-floor="agreed">Yes, agreed</button><button class="b" data-floor="minimum">No, pay the minimum</button></div>' +
+      '<p class="soft small" style="margin-top:8px">If ' + n + " would rather not teach it, cancel the class on the schedule, and nothing is owed.</p>" + '<p class="msg" id="fm" role="status"></p>';
+  }
+  function payBox(c, t) {
+    var P = c.pay, h = '<div class="box pay"><h2>What ' + esc(t ? t.name.split(" ")[0] : "the instructor") + ' is owed</h2><table class="sum">';
+    c.list.forEach(function (r) { var l = P.bySeat[r.id]; h += "<tr><td>" + esc(r.student_name || r.student_email) + '<br><span class="soft small">' + (l ? l.pct + "% of the " + money(r.regular) + " regular price" + (l.kind === "own link" ? ", own link" : "") : "Free or refunded seat") + "</span></td><td>" + money(l ? l.cents : 0) + "</td></tr>"; });
+    if (P.topup) h += "<tr><td>Top-up to the " + money(P.floor) + " minimum</td><td>" + money(P.topup) + "</td></tr>";
+    h += "<tr><td>Instructor pay</td><td>" + (P.undecided ? "Not settled" : money(P.total)) + "</td></tr></table>" + (P.under ? minimumAsk(c, t) : "");
+    var ref = Object.keys(P.referrals), out = ref.reduce(function (n, k) { return n + P.referrals[k]; }, P.total);
+    ref.forEach(function (k) { h += '<p class="small">Plus ' + money(P.referrals[k]) + " to " + esc(nameOf(k)) + ", whose link sold a seat.</p>"; });
+    h += '<p class="soft small">Students paid ' + money(c.collected) + ", so your share is " + money(c.collected - out) + " before Stripe’s fee. Discounts come out of your share, never the instructor’s.</p>";
+    if (P.undecided) return h + "</div>";
+    if (!P.total) return h + "</div>";
+    h += '<h2 style="margin-top:22px">For Gusto</h2>';
+    if (c.payout) h += "<p>Recorded as paid: " + money(c.payout.amt) + " on " + day(c.payout.on) + "." + (c.payout.amt !== P.total ? ' <span class="flag">The report now says ' + money(P.total) + ", so " + money(Math.abs(P.total - c.payout.amt)) + (P.total > c.payout.amt ? " more is owed." : " too much was paid.") + "</span>" : "") + '</p><button class="lnk" id="gundo">Not paid after all</button>';
+    else if (c.unmarked) h += '<p class="soft">Ready once every student is marked.</p>';
+    else h += "<dl>" + gusto(c).map(function (g) { return "<dt>" + g[0] + "</dt><dd>" + esc(g[1]) + "</dd>"; }).join("") + '</dl><button class="b go" id="gcopy">Copy for the Gusto draft</button>' +
+      '<p class="soft small" style="margin:10px 0 14px">This page never pays anyone. You approve the payment in Gusto, then record it here so it can’t be paid twice.</p>' +
+      '<div class="f" style="max-width:420px;align-items:end"><label>Paid on<input type="date" id="gon" value="' + TODAY + '"></label><button class="b" id="gpaid">Record as paid</button></div>';
+    return h + '<p class="msg" id="gm" role="status"></p></div>';
+  }
+  function gusto(c) {
+    return [["Contractor", nameOf(c.teacher)], ["Amount", (c.pay.total / 100).toFixed(2)],
+            ["Note", (c.name + ", " + day(c.day, true) + ". " + plural(c.came, "student") + " came.").slice(0, 255)],
+            ["Invoice number", ("Q" + c.day.slice(2).replace(/-/g, "") + "-" + c.slug).slice(0, 25)]];
+  }
+  function gustoText(c) {
+    var t = "Please prepare this contractor payment draft in Gusto for Quinta & Co. I’ll approve it there.\n" + gusto(c).map(function (g) { return g[0] + ": " + g[1]; }).join("\n");
+    Object.keys(c.pay.referrals).forEach(function (k) { t += "\n\nContractor: " + nameOf(k) + "\nAmount: " + (c.pay.referrals[k] / 100).toFixed(2) + "\nNote: Referral, " + c.name + ", " + day(c.day, true); });
+    return t;
+  }
+
+  function viewStudent(id) {
+    var r0 = seatOf[id], s = r0 && students[low(r0.student_email)]; if (!s) return go("students");
+    var t = totals(s), T = [];
+    s.rows.forEach(function (r) {
+      T.push({ at: r.created_at, d: dallas(r.created_at), t: "Bought " + cname(r.class_slug) + " for " + money(r.share), n: "" });
+      if (r.scan) T.push({ at: r.scan.created_at, d: dallas(r.scan.created_at), t: "Signed in to " + cname(r.class_slug) + " at " + clock(r.scan.created_at), n: "", un: r.id });
+    });
+    D.log.filter(function (g) { return low(g.student_email) === s.email; }).forEach(function (g) {
+      var c = g.class_slug ? cname(g.class_slug) : "", on = g.session_on ? ", " + day(g.session_on) : "";
+      T.push({ at: g.created_at, d: g.kind === "refund" && g.happened_on ? g.happened_on : dallas(g.created_at), n: g.note, id: g.kind === "unlinked" ? "" : g.id,
+        t: g.kind === "came" ? "Marked as came: " + c + on : g.kind === "missed" ? "Missed " + c + on : g.kind === "moved" ? "Date changed: " + c + (g.session_on ? ", was " + day(g.session_on) : "")
+         : g.kind === "refund" ? money(g.cents) + " refunded for " + c : g.kind === "unlinked" ? "Sign-in removed from " + c + on : c ? "Note on " + c : "Note" });
+    });
+    T.sort(function (a, b) { return a.d === b.d ? (a.at < b.at ? 1 : -1) : a.d < b.d ? 1 : -1; });
+    app.innerHTML = '<button class="lnk" data-go="students">Back to students</button><h1>' + esc(s.name || s.email) + '</h1><p class="soft em">' + esc(s.email) + "</p>" +
+      '<div class="figs"><div><b>' + money(t.paid) + "</b><span>paid</span></div><div><b>" + money(t.back) + "</b><span>refunded</span></div><div><b>" + t.came + " of " + t.n + "</b><span>classes taken</span></div></div>" +
+      '<div class="box"><h2>Classes</h2><ul class="rows">' + s.rows.map(function (r) { return seatRow({ r: r, st: r.state }, false); }).join("") + "</ul></div>" +
+      '<div class="box"><h2>Notes and history</h2><label for="note" class="small" style="margin-top:8px">Add a note</label><textarea id="note" rows="2" style="margin-top:4px"></textarea>' +
+      '<button class="b go" id="addn" style="margin-top:10px">Save note</button><p class="msg" id="nm" role="status"></p><ul class="tl">' +
+      T.map(function (x) { return "<li><time>" + day(x.d) + "</time><div>" + esc(x.t) + (x.n ? '<br><span class="soft">' + esc(x.n) + "</span>" : "") + "</div>" +
+        (x.id ? '<button class="lnk" data-undo="' + x.id + '">Undo</button>' : "") + "</li>"; }).join("") + "</ul></div>";
+    el("addn").addEventListener("click", function () {
+      var v = el("note").value.trim(); if (!v) { el("note").focus(); return; }
+      call("admin_student_note", { p_email: s.email, p_note: v }, el("nm"), this);
+    });
+    each("[data-undo]", function (b) { b.addEventListener("click", function () { call("admin_log_undo", { p_log: b.getAttribute("data-undo") }, el("nm"), b); }); });
+  }
+
+  /* ---------------------------------------------------- changing a seat */
+  function editor(r) {
+    var A = [];
+    if (r.state !== "came" && r.state !== "refunded") A.push(["came", "Came"]);
+    if (/^(unmarked|booked)$/.test(r.state) || (r.state === "came" && !r.scan)) A.push(["missed_keep", "Missed, will reschedule"], ["missed_final", "Missed, no make-up"]);
+    if (/^(booked|unmarked|canceled|rescheduling|owed|missed|expired)$/.test(r.state)) A.push(["move", "Change the date"]);
+    if (r.kept > 0) A.push(["refund", "Record a refund"]);
+    if (/^(rescheduling|owed|canceled)$/.test(r.state)) A.push(["follow", "Follow-up date"]);
+    if (r.scan) A.push(["unlink", "That sign-in wasn’t them"]);
+    A.push(["note", "Add a note"]);
+    return '<div class="edit" id="ed"><div class="acts">' + A.map(function (a) { return '<button class="b" aria-pressed="false" data-act="' + a[0] + '">' + a[1] + "</button>"; }).join("") + '</div><div id="edf"></div><p class="msg" id="edm" role="status"></p></div>';
+  }
+  function fields(r, act) {
+    var f = "";
+    if (act === "came") f += '<label>Class date<input type="date" id="xd" value="' + (r.session_on || r.missed_on || "") + '"></label>';
+    if (act === "follow") f += '<label>Check in with them on<input type="date" id="xd" value="' + (r.follow || nextMonth(TODAY)) + '"></label>';
+    if (act === "move") f += '<label>New date, or leave empty for no date yet<input type="date" id="xd"></label>';
+    if (act === "refund") f += '<label>Amount sent back<input id="xa" inputmode="decimal" value="' + (r.kept / 100).toFixed(2) + '"></label><label>Refunded on<input type="date" id="xd" value="' + TODAY + '"></label>' +
+      '<label class="ck wide"><input type="checkbox" id="xr"' + (r.state === "came" ? "" : " checked") + "> The class is no longer theirs</label>";
+    if (act !== "unlink" && act !== "follow") f += '<label class="wide">' + (act === "note" ? "Note" : "Note (optional)") + '<input id="xn" autocomplete="off"></label>';
+    var why = { refund: "This records a refund you made in Stripe. It doesn’t send money.", unlink: "The sign-in goes back to Unmatched check-ins, and the seat waits for you to mark it.",
+      missed_keep: "The class stays theirs to rebook, and you’ll be reminded to check in on " + day(nextMonth(TODAY)) + ". The instructor is paid when they take it.", follow: "It shows at the top of this page on that day, until they take the class or you refund it.", missed_final: "The class is used up, with no refund." }[act];
+    return '<div class="f">' + f + "</div>" + (why ? '<p class="soft small" style="margin-top:10px">' + why + "</p>" : "") + '<button class="b go" id="xs" style="margin-top:12px">Save</button>';
+  }
+  function wireEditor() {
+    var r = seatOf[openSeat]; if (!r || !el("ed")) return;
+    each("[data-act]", function (b) { b.addEventListener("click", function () {
+      var act = b.getAttribute("data-act");
+      each("[data-act]", function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      el("edf").innerHTML = fields(r, act); el("edm").textContent = "";
+      el("xs").addEventListener("click", function () {
+        var v = function (i) { return el(i) ? el(i).value.trim() : ""; };
+        if (act === "follow") { if (!v("xd")) return el("xd").focus(); return call("admin_seat_follow", { p_enrollment: r.id, p_on: v("xd") }, el("edm"), this, true); }
+        if (act === "note") { if (!v("xn")) return el("xn").focus(); return call("admin_student_note", { p_email: r.student_email, p_note: v("xn"), p_enrollment: r.id }, el("edm"), this, true); }
+        var a = { p_enrollment: r.id, p_action: act, p_on: v("xd") || null, p_note: v("xn") || null };
+        if (act === "refund") {
+          a.p_cents = cents(v("xa")); a.p_release = el("xr").checked;
+          if (!a.p_cents || a.p_cents < 0) return say(el("edm"), "Type the amount that went back.", 1);
+          if (a.p_cents > r.kept) return say(el("edm"), "Only " + money(r.kept) + " was paid for this class. Record the rest on the other class.", 1);
+        }
+        call("admin_seat_mark", a, el("edm"), this, true);
+      });
+    }); });
+  }
+  var WHY = { need_date: "Pick the class date first.", more_than_paid: "That’s more than this order brought in.", already_recorded: "That refund is already recorded.", newer_change: "Something newer happened to this class. Undo that first.",
+    she_signed_in: "This student signed in to the class. If that sign-in wasn’t them, choose “That sign-in wasn’t them” first.", already_taken: "This class is already marked as taken. Undo that first.", not_allowed: "This page is only for Erika’s sign-in." };
+  function say(m, t, bad) { if (m) { m.className = "msg" + (bad ? " bad" : ""); m.textContent = t; } }
+  function call(fn, args, msg, btn, close) {
+    if (btn) btn.disabled = true; say(msg, "Saving…");
+    return sb.rpc(fn, args).then(function (res) {
+      if (res.error) throw res.error;
+      var d = res.data || {};
+      if (!d.ok) { if (btn) btn.disabled = false; say(msg, WHY[d.reason] || "That couldn’t be saved (" + d.reason + ").", 1); return; }
+      if (close) openSeat = null;
+      return load();
+    }).catch(function (e) { console.error(e); if (btn) btn.disabled = false; say(msg, "That didn’t save. Check your signal and try again.", 1); });
+  }
+  function copy(t, m, ok) {
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { say(m, ok); }, function () {
+      m.className = "msg"; m.innerHTML = 'Copy this:<textarea readonly rows="6"></textarea>'; m.querySelector("textarea").value = t; m.querySelector("textarea").select(); });
+  }
+
+  /* The allocator's saved settings hold the rules and the payouts. Read them
+     fresh right before saving, so an open allocator tab is never overwritten
+     with something older than what's in the database. */
+  function changeState(fn, m) {
+    return sb.rpc("admin_allocator_get").then(function (r) {
+      if (r.error || !r.data || !r.data.ok) throw r.error || new Error("get");
+      var s = r.data.data && r.data.data.v === 1 ? r.data.data : { v: 1, settings: {}, roster: null, catalog: {}, consulting: [], payouts: [], balances: {}, expenses: {}, batches: [], feeOverrides: {}, floors: {} };
+      s.settings = s.settings || {}; s.payouts = s.payouts || [];
+      fn(s);
+      return sb.rpc("admin_allocator_save", { p_data: s });
+    }).then(function (r) { if (r.error || !r.data || !r.data.ok) throw r.error || new Error("save"); return load(); })
+      .catch(function (e) { console.error(e); say(m, "That didn’t save. Check your signal and try again.", 1); });
+  }
+  function savePayout(c, on) {
+    el("gpaid").disabled = true;
+    changeState(function (s) {
+      if (s.payouts.some(function (p) { return p.cls === c.key && p.who === c.teacher; })) return;     // recorded in another tab
+      s.payouts.push({ id: Math.random().toString(36).slice(2, 10), who: c.teacher, amt: c.pay.total, on: on, note: c.name + ", " + day(c.day, true), cls: c.key });
+    }, el("gm"));
+  }
+
+  /* ------------------------------------------- refunds made in Stripe --- */
+  function checkStripe() {
+    if (!D.rows.length) return;
+    var from = D.rows.map(function (r) { return dallas(r.created_at); }).sort()[0];
+    (DEMO ? sb.stripe() : fetch(URL_ + "/functions/v1/allocator-stripe", { method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ from: from, to: TODAY }) })
+      .then(function (r) { return r.ok ? r.json() : null; })).then(function (j) {
+      if (!j || !j.ok) return;
+      var orders = {}, byCharge = {}; stripeTodo = [];
+      D.rows.forEach(function (r) { (orders[r.order] = orders[r.order] || []).push(r); });
+      Object.keys(orders).forEach(function (k) {
+        var s = j.sessions && j.sessions[k], l = orders[k];
+        if (s) { byCharge[s.charge] = l; return; }
+        var tot = l.reduce(function (t, r) { return t + r.share; }, 0), at = Date.parse(l[0].created_at) / 1000;
+        var c = (j.charges || []).filter(function (x) { return x.amount === tot && low(x.email) === low(l[0].student_email) && Math.abs(x.created - at) < 3 * 86400 && !byCharge[x.id]; })[0];
+        if (c) byCharge[c.id] = l;
+      });
+      var list = j.refunds || (j.charges || []).filter(function (c) { return c.refunded; }).map(function (c) { return { id: "refund-on-" + c.id, charge: c.id, amount: c.refunded }; });
+      var room = {};
+      list.forEach(function (x) {
+        var l = byCharge[x.charge]; if (!l) return;
+        if (D.log.some(function (g) { return g.stripe_ref === x.id; })) return;
+        /* Already typed in by hand, without the Stripe id? Then it's covered. */
+        if (room[x.charge] === undefined) room[x.charge] = l.reduce(function (t, r) { return t + r.log.filter(function (g) { return g.kind === "refund" && !g.stripe_ref; }).reduce(function (n, g) { return n + g.cents; }, 0); }, 0);
+        if (room[x.charge] >= x.amount) { room[x.charge] -= x.amount; return; }
+        var can = l.filter(function (r) { return r.kept >= x.amount; }), same = can.filter(function (r) { return r.kept === x.amount; });
+        if (!can.length) can = l;
+        stripeTodo.push({ id: x.id, amount: x.amount, on: x.created ? dallas(x.created * 1000) : "", name: l[0].student_name || l[0].student_email, rows: can, guess: same.length === 1 ? same[0] : null });
+      });
+      if (stripeTodo.length && !openSeat) route(true);
+    }).catch(function (e) { console.error(e); });
+  }
+
+  /* ---------------------------------------------------- moving around --- */
+  function go(h) { openSeat = null; if (location.hash === "#" + h) route(); else location.hash = h; }
+  function wireGo(root) { Array.prototype.forEach.call(root.querySelectorAll("[data-go]"), function (b) { b.addEventListener("click", function () { go(b.getAttribute("data-go")); }); }); }
+  function route(stay) {
+    var h = location.hash.slice(1), y = window.scrollY;
+    if (h.indexOf("class-") === 0) viewClass(h.slice(6)); else if (h.indexOf("student-") === 0) viewStudent(h.slice(8)); else if (h === "students") viewStudents(); else viewClasses();
+    each("[data-go]", function (b) { if (!b.closest("#found")) b.addEventListener("click", function () { go(b.getAttribute("data-go")); }); });
+    each("[data-edit]", function (b) { b.addEventListener("click", function () { var i = b.getAttribute("data-edit"); openSeat = openSeat === i ? null : i; route(true); }); });
+    each("[data-later]", function (b) { b.addEventListener("click", function () {
+      var ids = b.getAttribute("data-later").split(" "), last = ids.pop(), m = b.closest("li").querySelector(".msg"), on = nextMonth(TODAY);
+      b.disabled = true;
+      Promise.all(ids.map(function (i) { return sb.rpc("admin_seat_follow", { p_enrollment: i, p_on: on }); })).then(function () { call("admin_seat_follow", { p_enrollment: last, p_on: on }, m, b); });
+    }); });
+    each("[data-floor]", function (b) { b.addEventListener("click", function () {
+      var c = classes[location.hash.slice(7)], v = b.getAttribute("data-floor"), k = QuintaPay.floorKey(c.slug, c.day);
+      changeState(function (s) { s.floors = s.floors || {}; if (v) s.floors[k] = v; else delete s.floors[k]; }, el("fm"));
+    }); });
+    each("[data-sr]", function (b) { b.addEventListener("click", function () {
+      var x = stripeTodo[+b.getAttribute("data-sr")], r = seatOf[b.getAttribute("data-seat")];
+      call("admin_seat_mark", { p_enrollment: r.id, p_action: "refund", p_cents: x.amount, p_on: x.on || null, p_release: x.amount >= r.kept, p_stripe: x.id }, el("sr" + b.getAttribute("data-sr")), b);
+    }); });
+    wireEditor();
+    window.scrollTo(0, stay ? y : 0);
+  }
+  window.addEventListener("hashchange", function () { openSeat = null; if (D) route(); });
+
+  function load() {
+    return Promise.all([sb.rpc("admin_student_book"), sb.rpc("admin_allocator_get")]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error;
+      if (!rs[0].data || !rs[0].data.ok) { app.innerHTML = '<h1>Students and pay</h1><p style="margin-top:12px">This page is Erika’s. Your own classes are on <a href="portal.html">the portal</a>.</p>'; return; }
+      var first = !D;
+      D = rs[0].data; S = (rs[1].data && rs[1].data.ok && rs[1].data.data) || {};
+      TODAY = dallas(new Date().toISOString());
+      stripeTodo = []; build(); route(!first); checkStripe();
+    }).catch(function (e) {
+      console.error(e);
+      app.innerHTML = '<h1>Students and pay</h1><p style="margin-top:12px">That couldn’t be loaded' + (e && e.message ? " (" + esc(e.message) + ")" : "") + ". Refresh and try again.</p>";
+    });
+  }
+  window.quintaReload = load;
+  sb.auth.getSession().then(function (res) {
+    session = res && res.data && res.data.session;
+    if (!session) { window.location.replace("login.html"); return; }
+    load();
+  }).catch(function () { window.location.replace("login.html"); });
+})();
+</script>
+<script>try { document.getElementById("year").textContent = new Date().getFullYear(); } catch (e) {}</script>
+</body>
+</html>

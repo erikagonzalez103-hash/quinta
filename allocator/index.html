@@ -163,6 +163,7 @@ details.a-how{margin-top:10px}
 </div>
 
 <script src="../js/supabase-2.110.1.min.js"></script>
+<script src="../js/quinta-pay.js?v=1"></script>
 <script src="../classes.js?v=47"></script>
 <script>
 (function () {
@@ -179,29 +180,11 @@ details.a-how{margin-top:10px}
      Everything here can be changed on the "Rules & roster" tab; what she
      changes is saved, and these are only the starting point.
      ===================================================================== */
-  var DEFAULT_SETTINGS = {
-    taxPct: 30,        // of Quinta's profit, set aside for estimated taxes
-    ownerPct: 50,      // of what's left after tax; the rest goes to Operating
-    stripePct: 2.9,    // fallback card fee when Stripe's real fee isn't known
-    stripeFlat: 30,    // cents, once per charge (not per class in a bundle)
-    floor: 15000,      // cents: least an instructor earns for one class taught
-    stdPct: 50,        // faculty share of the REGULAR price, any seat
-    ownRefPct: 85,     // full-price single seat sold through her own link
-    colRefPct: 35      // full-price single seat a colleague's link sold: to the colleague
-  };
-  /* owner: true -> her classes have no faculty split (like consulting) and her
-     own referral link earns nothing extra; it's all Quinta's anyway. */
-  var DEFAULT_ROSTER = [
-    { id: "erika",     name: "Erika",                  codes: "erika, erika26",          rate: "", link: true, owner: true },
-    { id: "tara",      name: "Tara Johnson",           codes: "tara, tara26",            rate: "", link: true },
-    { id: "stephanie", name: "Stephanie Tatum Wagner", codes: "stephanie, stephanie26",  rate: "", link: true },
-    { id: "nik",       name: "Nik Sallie",             codes: "nik, nik26",              rate: "", link: true },
-    { id: "joshlyn",   name: "Joshlyn Ross",           codes: "joshlyn, joshlyn26",      rate: "", link: true },
-    { id: "robin",     name: "Robin Frazier",          codes: "robin, robin26",          rate: "", link: true },
-    { id: "lupe",      name: "Lupe Barraza",           codes: "lupe, lupe26, guadalupe", rate: "", link: true }
-  ];
-  /* Classes the ledger can hold that classes.js doesn't list. */
-  var EXTRA_CLASSES = { "year-end-tax": { name: "Year-End Tax Readiness (Books & Bubbly)", price: 9900, teacher: "lupe" } };
+  /* The rules themselves live in js/quinta-pay.js, shared with the student page
+     and the sales page so all three agree. */
+  var DEFAULT_SETTINGS = QuintaPay.DEFAULT_SETTINGS;
+  var DEFAULT_ROSTER = QuintaPay.DEFAULT_ROSTER;
+  var EXTRA_CLASSES = QuintaPay.EXTRA_CLASSES;
 
   var ACCTS = { income: "Income", faculty: "Faculty Payouts", taxes: "Taxes", operating: "Operating", owner: "Owner's Pay", consulting: "Consulting Holding" };
   var COUNTED = { booked: 1, owed: 1, taken: 1, expired: 1 };
@@ -209,7 +192,7 @@ details.a-how{margin-top:10px}
   /* ---------------------------------------------------------------- state */
   var S = blankState();
   function blankState() {
-    return { v: 1, settings: {}, roster: null, catalog: {}, consulting: [], payouts: [], balances: {}, expenses: {}, batches: [], feeOverrides: {} };
+    return { v: 1, settings: {}, roster: null, catalog: {}, consulting: [], payouts: [], balances: {}, expenses: {}, batches: [], feeOverrides: {}, floors: {} };
   }
   function setting(k) { var v = S.settings[k]; return v === undefined || v === null || v === "" ? DEFAULT_SETTINGS[k] : Number(v); }
   function roster() { return S.roster || DEFAULT_ROSTER; }
@@ -314,13 +297,18 @@ details.a-how{margin-top:10px}
     buildSessions();
   }
 
+  function ruleBook() { return QuintaPay.book(S, (typeof QUINTA_CLASSES !== "undefined" && QUINTA_CLASSES) || []); }
+
   function allocate(key, rows) {
+    /* What each class really sold for, refunds included (js/quinta-pay.js). */
+    QuintaPay.split(rows, ruleBook());
     var live = rows.filter(function (r) { return COUNTED[r.status]; });
     var refunded = rows.length > 0 && live.length === 0 && rows.some(function (r) { return r.status === "refunded"; });
-    var paid = live.reduce(function (t, r) { return t + (Number(r.amount_cents) || 0); }, 0);
+    var paid = rows.reduce(function (t, r) { return t + r.kept; }, 0);       // after refunds
+    var gross = rows.reduce(function (t, r) { return t + r.share; }, 0);     // what Stripe charged
     var first = rows.slice().sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; })[0];
     var p = {
-      key: key, rows: rows, refunded: refunded, paid: paid,
+      key: key, rows: rows, refunded: refunded, paid: paid, gross: gross,
       day: dallas(first.created_at), created: first.created_at,
       buyer: first.student_name || "", email: first.student_email || "",
       source: first.source, bundle: first.bundle_key || "",
@@ -332,16 +320,10 @@ details.a-how{margin-top:10px}
       var regular = c.price != null ? c.price : (Number(r.amount_cents) || 0);
       if (c.price == null) p.warnings.push(c.name + " has no regular price yet (Rules tab). Used what was paid.");
       return { row: r, slug: r.class_slug, name: c.name, regular: regular, teacher: c.teacher || "unassigned",
-               status: r.status, session: r.session_on || null };
-    });
-    var sumR = cls.reduce(function (t, c) { return t + c.regular; }, 0);
-    var left = paid;
-    cls.forEach(function (c, i) {
-      c.paid = i === cls.length - 1 ? left : Math.round(sumR > 0 ? paid * c.regular / sumR : paid / cls.length);
-      left -= c.paid;
+               status: r.status, session: r.session_on || null, paid: r.kept };
     });
     /* Referral rates only for a full-price SINGLE seat. */
-    var full = cls.length === 1 && cls[0].regular > 0 && paid >= Math.round(cls[0].regular * 0.99);
+    var full = cls.length === 1 && cls[0].row.full;
     var ref = personByCode(p.refCode);
     p.full = full; p.ref = ref ? ref.id : "";
     if (paid > 0) cls.forEach(function (c) {
@@ -349,7 +331,11 @@ details.a-how{margin-top:10px}
          unbooked seat, until she's rebooked (and the ledger fixed). */
       c.canceled = canceledOn(c.slug, c.session);
       if (c.canceled) p.warnings.push(c.name + " is booked on " + niceDay(c.session) + ", but that class was canceled. Not counted as taught. Set this seat back to owed in the ledger.");
-      var taught = !!(c.session && c.session <= TODAY && c.status !== "expired" && !c.canceled);
+      /* Taught = she came (signed in, or Erika marked her in). A date passing
+         is not attendance: until the seat is marked, its pay stays set aside
+         under "Held for later". A missed seat pays nobody until she takes the class. */
+      var taught = c.status === "taken";
+      if (c.status === "booked" && c.session && c.session < TODAY && !c.canceled) p.warnings.push(c.name + " on " + niceDay(c.session) + ": nobody has marked whether she came. Mark it on the Students and pay page.");
       function line(who, pct, kind) {
         var cents = Math.round(c.regular * pct / 100);
         if (cents > 0) p.lines.push({ who: who, cents: cents, pct: pct, kind: kind, slug: c.slug, name: c.name, session: c.session, taught: taught, status: c.status, teacherOfClass: c.teacher });
@@ -387,7 +373,7 @@ details.a-how{margin-top:10px}
       var em = p.email.toLowerCase(), t0 = Date.parse(p.created) / 1000;
       for (var i = 0; i < charges.length; i++) {
         var c = charges[i];
-        if (used[c.id] || c.amount !== p.paid) continue;
+        if (used[c.id] || c.amount !== p.gross) continue;
         if (String(c.email || "").toLowerCase() !== em) continue;
         if (Math.abs(c.created - t0) > 3 * 86400) continue;
         used[c.id] = 1; p.stripe = { fee: c.fee, net: c.net, available_on: c.available_on, charge: c.id }; break;
@@ -400,7 +386,7 @@ details.a-how{margin-top:10px}
     var over = S.feeOverrides[p.key];
     if (over != null) { p.fee = over; p.feeKind = "typed"; }
     else if (p.stripe && p.stripe.fee != null) { p.fee = p.stripe.fee; p.feeKind = "stripe"; }
-    else { p.fee = estFee(p.paid); p.feeKind = "est"; }
+    else { p.fee = estFee(p.gross); p.feeKind = "est"; }
     p.share = p.paid - p.faculty;                 // brief: Quinta's share = price paid - faculty
     p.net = p.share - p.fee;                      // the fee is an Operating cost
     var s = split(p.net);
@@ -408,7 +394,7 @@ details.a-how{margin-top:10px}
     p.landed = !(p.stripe && p.stripe.available_on && p.stripe.available_on * 1000 > Date.now());
   }
 
-  /* $150 floor: per class taught (teacher + class + date), not per seat. */
+  /* $150 minimum: per class taught (teacher + class + date), not per seat. */
   function buildSessions() {
     var m = {};
     PAY.forEach(function (p) {
@@ -421,7 +407,10 @@ details.a-how{margin-top:10px}
       });
     });
     SESSIONS = Object.keys(m).map(function (k) {
-      var x = m[k]; x.topup = Math.max(0, setting("floor") - x.earned); return x;
+      /* No automatic top-up: it depends on whether she agreed to teach without
+         the minimum. Marked per class on the Students and pay page. */
+      var x = m[k], f = QuintaPay.minimum(x.earned, setting("floor"), QuintaPay.floorMark(S, x.slug, x.day));
+      x.topup = f.topup; x.undecided = f.undecided; x.agreed = f.under && !f.topup && !f.undecided; return x;
     }).sort(function (a, b) { return a.day < b.day ? 1 : -1; });
   }
 
@@ -785,12 +774,12 @@ details.a-how{margin-top:10px}
       }).join("") + "</table>";
     h += "</div>";
 
-    h += "<div class='a-card'><h2 class='a-h2'>Classes taught</h2><p class='a-help'>Each teacher earns at least " + money(setting("floor")) + " per class taught. When a class's seats add up to less, Quinta tops it up.</p>";
+    h += "<div class='a-card'><h2 class='a-h2'>Classes taught</h2><p class='a-help'>When a class's seats add up to less than " + money(setting("floor")) + ", the teacher either agreed to teach without the minimum or Quinta tops it up. You mark which on the <a href='../faculty/students.html'>Students and pay</a> page; nothing is topped up until you do.</p>";
     var shownS = SESSIONS.slice(0, 40);
     h += shownS.length ? "<div class='a-scroll'><table><tr><th>Date</th><th>Class</th><th>Teacher</th><th class='n'>Seats</th><th class='n'>From seats</th><th class='n'>Top-up</th></tr>" + shownS.map(function (s) {
-      return "<tr><td>" + esc(niceDay(s.day)) + "</td><td>" + esc(s.name) + "</td><td>" + esc(nameOf(s.who)) + "</td><td class='n'>" + s.seats + "</td><td class='n'>" + money(s.earned, true) + "</td><td class='n'>" + (s.topup ? "<b>" + money(s.topup, true) + "</b>" : "—") + "</td></tr>";
+      return "<tr><td>" + esc(niceDay(s.day)) + "</td><td>" + esc(s.name) + "</td><td>" + esc(nameOf(s.who)) + "</td><td class='n'>" + s.seats + "</td><td class='n'>" + money(s.earned, true) + "</td><td class='n'>" + (s.topup ? "<b>" + money(s.topup, true) + "</b>" : s.undecided ? "<span class='a-pill est'>under " + money(setting("floor")) + ", mark it</span>" : s.agreed ? "agreed without" : "—") + "</td></tr>";
     }).join("") + "</table></div>" : "<p class='a-muted'>No classes with a past date in the ledger yet.</p>";
-    h += "<p class='a-note'>A class counts as taught when the ledger has a seat booked on a date that has passed and the class calendar doesn't show that date as canceled.</p></div></div>";
+    h += "<p class='a-note'>A class counts as taught when a student signed in, or you marked her in on the <a href='../faculty/students.html'>Students and pay</a> page.</p></div></div>";
     $("t-faculty").innerHTML = canceledAlert() + h;
 
     $("poAdd").addEventListener("click", function () {
@@ -888,7 +877,7 @@ details.a-how{margin-top:10px}
     var R = [
       ["taxPct", "Tax set-aside", "% of profit", "pct"], ["ownerPct", "Owner's Pay", "% of what's left after tax (the rest is Operating)", "pct"],
       ["stdPct", "Faculty standard rate", "% of the class's regular price", "pct"], ["ownRefPct", "Her own referral link", "% on a full-price single seat", "pct"],
-      ["colRefPct", "A colleague's referral link", "% to the colleague who referred it", "pct"], ["floor", "Faculty floor", "least a teacher earns per class taught", "money"],
+      ["colRefPct", "A colleague's referral link", "% to the colleague who referred it", "pct"], ["floor", "Faculty floor", "per class, unless she agreed to teach without it", "money"],
       ["stripePct", "Stripe fee estimate", "% per charge (used only when the real fee isn't known)", "pct"], ["stripeFlat", "Plus a flat", "per charge, once (not per class in a bundle)", "money"]
     ];
     var h = "<div class='a-card'><h2 class='a-h2'>The rules</h2><p class='a-help'>From the build brief. Change one and every number on the page follows.</p><div class='a-scroll'><table>" +
@@ -1096,7 +1085,7 @@ details.a-how{margin-top:10px}
       o = o || {};
       rows.push({ id: "demo" + (++n), created_at: d(day), student_name: name, student_email: name.toLowerCase().replace(/\s+/g, ".") + "@example.com",
         class_slug: slug, source: o.source || "single", bundle_key: o.bundle || null, order_ref: o.order || ("cs_demo" + n) + ":" + slug,
-        amount_cents: cents, ref_code: o.ref || null, status: o.status || "booked", session_on: o.on || null });
+        amount_cents: cents, ref_code: o.ref || null, status: o.status || (o.on && o.on < TODAY ? "taken" : "booked"), session_on: o.on || null });
     }
     add(pm + "04", "Ana Sample", "bookkeeping-1", 9900, { ref: "tara26", on: pm + "18" });
     add(pm + "05", "Bea Example", "bookkeeping-1", 9900, { on: pm + "18" });

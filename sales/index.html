@@ -19,9 +19,8 @@
 
      One ledger row = one class one person is entitled to. Cal.com bookings
      write rows (cal-bundle-welcome) and so does the site's own checkout
-     (stripe-webhook). A bundle's price sits on its first class's row; its
-     other classes show $0 - so "revenue by class" credits the bundle to the
-     class it was anchored on. "Classes sold" counts every row.
+     (stripe-webhook). A bundle's price sits on its first class's row in
+     the ledger; js/quinta-pay.js spreads it across the bundle's classes. "Classes sold" counts every row.
      =========================================================================== -->
 <style>
 body{background:var(--cream,#FAFAF6)}
@@ -113,12 +112,13 @@ tr.click:hover td{background:#F4F6F1}
     <div class="s-card">
       <h2 class="s-h2">Every sale <span class="s-muted" id="count"></span></h2>
       <div class="s-scroll"><table id="detail"></table></div>
-      <p class="s-note">Click a row in By class, By instructor or By month to filter to it. A bundle's price is recorded on its first class; its other classes show $0, so a bundle's revenue counts toward the class it was booked with. Dates are Dallas time. "Booked for" is the class date she picked. "Booked" = she has a date; "Owed" = paid, date not picked yet; "Taken" = she came.</p>
+      <p class="s-note">Click a row in By class, By instructor or By month to filter to it. A bundle's price is spread across its classes, and refunds you've recorded are taken off. Dates are Dallas time. "Booked for" is the class date she picked. "Booked" = she has a date; "Owed" = paid, date not picked yet; "Taken" = she came.</p>
     </div>
   </div>
 </div>
 
 <script src="../js/supabase-2.110.1.min.js"></script>
+<script src="../js/quinta-pay.js?v=1"></script>
 <script src="../classes.js?v=47"></script>
 <script>
 (function () {
@@ -187,6 +187,9 @@ tr.click:hover td{background:#F4F6F1}
         x.cls = className(x); x.teacher = null; x.cents = Number(x.amount_cents) || 0;
         return x;
       });
+      /* Each class at what it really sold for: bundles spread, refunds off. */
+      QuintaPay.split(rows, QuintaPay.book({}, typeof QUINTA_CLASSES !== "undefined" ? QUINTA_CLASSES : []));
+      rows.forEach(function (x) { x.cents = x.status === "refunded" ? x.share : x.kept; });
       teachers = r.data.teachers || {};
       rows.forEach(function (x) { x.teacher = teacherOf(x.class_slug); });
       $("gate").style.display = "none"; $("app").style.display = "";

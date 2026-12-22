@@ -60,6 +60,7 @@
     /* Shown to Erika only. The pages and their database calls refuse
        everyone else regardless; this just keeps the menu tidy. */
     { label: "Erika only", admin: true, items: [
+      { label: "Students and pay",   href: "students.html" },
       { label: "Check-ins to match", href: "attendance.html" },
       { label: "RSVP lists",         href: "portal.html#rsvps" } ] }
   ];
