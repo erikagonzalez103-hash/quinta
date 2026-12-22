@@ -191,7 +191,7 @@
       <div id="sess-list"><p class="sess-meta">Loading…</p></div>
     </div>
 
-    <p class="class-disclaimer" style="margin-top:30px">Sessions save instantly to the shared schedule and go live on the public booking page within seconds — students can book them straight away, with nothing for you or Erika to do. Cancel one and it comes down just as fast.</p>
+    <p class="class-disclaimer" style="margin-top:30px">Sessions save instantly to the shared schedule and go to the public booking page within a minute or two. Each class in your list above says whether students can book it. Cancel one and it comes down just as fast.</p>
   </section>
 </main>
 
@@ -405,14 +405,12 @@
    * the Worker writes it — no refresh, which matters because the answer
    * arrives seconds AFTER the save, long after anyone would think to reload.
    *
-   * COLUMN NAMES: schedule_sync_mark(target_id, ok, note) writes these, and
-   * it lives in Supabase rather than this repo, so the exact names aren't
-   * knowable from here. We look for the first candidate that exists on the
-   * row. If none does, the badge simply never renders and the page behaves
-   * as it did before — it is not allowed to break scheduling over a label.
-   * To pin it: run the query at the bottom of
-   * supabase/sql/2026-08-24-schedule-sync-live.sql and put the real names
-   * first in each list below.
+   * COLUMN NAMES, read off the live table 22 Dec 2026: calcom_synced (did
+   * Cal.com show a slot), sync_note (why not) and synced_at (when it answered).
+   * calcom_synced starts out FALSE on a new row, so on its own it can't tell
+   * "Cal.com said no" from "Cal.com was never asked". synced_at can: empty
+   * means the class never got there. The older guesses stay in the lists as a
+   * fallback; with none of them on the row the badge simply doesn't render.
    */
   /* The note is written by the Worker, not a person — but it lands in
      innerHTML, so it gets escaped like anything else would. */
@@ -423,9 +421,9 @@
   }
 
   var SYNC_COLUMNS = {
-    ok:   ["sync_ok", "bookable", "is_bookable", "verified_bookable", "cal_ok"],
+    ok:   ["calcom_synced", "sync_ok", "bookable", "is_bookable", "verified_bookable", "cal_ok"],
     note: ["sync_note", "bookable_note", "sync_message", "cal_note"],
-    at:   ["sync_checked_at", "synced_at", "sync_at", "checked_at", "last_synced_at"]
+    at:   ["synced_at", "sync_checked_at", "sync_at", "checked_at", "last_synced_at"]
   };
   var syncCols = null;           // resolved once from the first row we see
   var PENDING = {};              // session id -> when we saved it
@@ -476,6 +474,29 @@
     return LEAD_EXEMPT_UNTIL.indexOf(date) !== -1 && !LEAD_EXEMPT_OVER();
   }
 
+  var ERIKA = "erika@quintaand.co";
+  var ANSWER_WAIT = 180000;          // the Worker answers in seconds; past this, it isn't coming
+
+  function answered(s, c) {
+    return c.at ? !!s[c.at] : (s[c.ok] !== null && s[c.ok] !== undefined);
+  }
+  function checkedAt(ts) {
+    var d = new Date(ts);
+    return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  /* The Worker's note in plain words. Every class sits on one Cal.com account,
+     Erika's, so it is always Erika's calendar that blocks a time. */
+  function whyNot(note) {
+    if (/start on the hour/i.test(note || "")) {
+      return "Not open for booking: a class this long has to start on the hour. Cancel it and add it again at a full hour.";
+    }
+    if (note && !/calendar/i.test(note)) return String(note);
+    return "Not open for booking: Cal.com has this class but shows no opening. Most likely something on " +
+      (userEmail === ERIKA ? "your calendar overlaps it, so move one of them."
+                           : "Erika's calendar overlaps it, so pick another time or email hello@quintaand.co.") +
+      " A full class shows this too.";
+  }
+
   /* One of: null (say nothing), or {state, text}. */
   function syncStatusOf(s) {
     if (OFF_CALCOM_DAYS.indexOf(s.session_date) !== -1) {
@@ -497,19 +518,19 @@
       }
       return { state: "checking", text: "Saved. Checking whether students can book it…" };
     }
-    var ok = s[c.ok];
+    var ok = s[c.ok], when = c.at && s[c.at] ? checkedAt(s[c.at]) : "";
     if (ok === true) {
-      return { state: "ok", text: "Bookable — students can book this now." };
+      return { state: "ok", text: "Open for booking" + (when ? " when Cal.com was last checked, " + when : "") + "." };
     }
-    if (ok === false) {
-      var why = (c.note && s[c.note]) ? String(s[c.note]) : "Cal.com shows no slot for this one.";
-      return { state: "bad", text: why };
+    if (answered(s, c)) {
+      return { state: "bad", text: whyNot(c.note && s[c.note]) + (when ? " Last checked " + when + "." : "") };
     }
-    // ok is null: either the Worker hasn't answered yet, or it never will.
-    if (!waiting) return null;
-    var secs = Math.round((Date.now() - waiting) / 1000);
-    if (secs > 120) {
-      return { state: "bad", text: "Saved, but we still can't confirm it's bookable. Email hello@quintaand.co and we'll check by hand." };
+    /* No answer yet. Fresh saves get a few minutes, counted from the save
+       itself, so a reload doesn't turn "still checking" into bad news. */
+    var savedAt = waiting || Date.parse(s.created_at || "") || 0;
+    if (Date.now() - savedAt > ANSWER_WAIT) {
+      return { state: "bad", text: "Not open for booking: this class never reached Cal.com, so students can't see it. " +
+        (userEmail === ERIKA ? "It needs to be sent again." : "Email hello@quintaand.co and we'll send it again.") };
     }
     return { state: "checking", text: "Saved. Checking whether students can book it…" };
   }
@@ -520,7 +541,7 @@
     /* Only rows still inside the window need the clock. Past it the message
        has settled on its final wording, so the ticker has nothing left to do
        and shouldn't outlive the page's usefulness. */
-    var any = Object.keys(PENDING).some(function (id) { return Date.now() - PENDING[id] < 125000; });
+    var any = Object.keys(PENDING).some(function (id) { return Date.now() - PENDING[id] < ANSWER_WAIT + 10000; });
     if (any && !pendingTicker) {
       pendingTicker = setInterval(function () { renderSessions(); }, 5000);
     } else if (!any && pendingTicker) {
@@ -611,7 +632,7 @@
         var c = resolveSyncColumns(allSessions[0]);
         if (c && !c.missing) {
           allSessions.forEach(function (s) {
-            if (PENDING[s.id] && s[c.ok] !== null && s[c.ok] !== undefined) delete PENDING[s.id];
+            if (PENDING[s.id] && answered(s, c)) delete PENDING[s.id];
           });
         }
         // And a row that vanished (cancelled by someone) can't be pending either.
@@ -969,7 +990,8 @@
         " at " + minToLabel(spanOf(plan.already)[0]) + " is saved — you're all set. Pick another date to add one more.</span>" +
         '<button type="button" class="plan-jump" data-jump="' + plan.already.id + '">Show it in my list ↓</button></div>';
     } else if (plan.startMin !== null && !plan.errors.length && !plan.warnings.length) {
-      html += '<div class="plan-item ok">That slot is clear.</div>';
+      html += '<div class="plan-item ok">No clash with another class here.' +
+        '<span class="plan-why">This doesn\'t look at anyone\'s calendar. Once you save, the row below says whether students can book it.</span></div>';
     }
 
     box.innerHTML = html;
